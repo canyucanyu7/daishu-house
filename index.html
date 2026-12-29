@@ -67,7 +67,15 @@ main{height:calc(100dvh - 64px);grid-template-columns:minmax(0,1fr) 348px}#stage
 @media(max-height:510px) and (orientation:landscape) and (max-width:980px){body:not(.roaming) main{grid-template-columns:minmax(0,1fr) 244px;grid-template-rows:100%}}
 
 
-header b{font-size:17px;letter-spacing:0;white-space:nowrap}@media(max-width:1170px){header b{font-size:14px}}@media(max-width:410px){header b{width:73px;white-space:normal;font-size:13px;line-height:16px}}@media(max-width:365px){header #undo,header #redo{display:none}}</style></head><body>
+header b{font-size:17px;letter-spacing:0;white-space:nowrap}@media(max-width:1170px){header b{font-size:14px}}@media(max-width:410px){header b{width:73px;white-space:normal;font-size:13px;line-height:16px}}@media(max-width:365px){header #undo,header #redo{display:none}}</style><style>
+.concepts{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.concepts .concept{height:auto;padding:0 0 7px;overflow:hidden;display:block;text-align:left;background:#faf8f4;border-radius:10px}
+.concepts img{width:100%;display:block;aspect-ratio:1.7;object-fit:cover}
+.concepts b,.concepts small{display:block;margin:4px 8px 0}
+.concepts small{color:#826f5e;font-size:11px}
+.concepts .active{border-color:#385844;box-shadow:inset 0 0 0 1px #385844;background:#eff4eb}
+#swatches{display:flex;flex-wrap:wrap;height:auto;gap:4px}
+</style></head><body>
 <header><svg class="mark" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linejoin="round"><path d="M2 9 12 3l10 6v9l-10 5-10-5ZM2 9l10 5 10-5M12 14v9M7 12l10-6"/></svg><b>袋鼠宝宝的飞屋之家</b><div class="sep"></div><button id="undo" title="撤销 Ctrl+Z">↶</button><button id="redo" title="重做 Ctrl+Y">↷</button><div class="space"></div>
 <button id="openings">开门洞</button><button id="materialOpen">材质库</button><button id="plans">还原全案</button><button id="load">打开方案</button><button id="historyBtn" title="查看版本记录" aria-label="版本历史"><span id="vNo">共享</span><span id="vLabel">连接中</span></button><button id="save" class="primary" disabled>保存版本</button><button id="output">导出</button><button id="help">帮助</button><input type="file" id="file" accept=".json" hidden></header>
 <dialog id="versions" aria-label="方案历史"></dialog><main><div id="stage"><svg id="map" xmlns="http://www.w3.org/2000/svg" hidden></svg>
@@ -4005,7 +4013,92 @@ function build(o,cut=false,cutBare=state.bare,closed=state.flyClosed,progress=st
   deck(level-70,95,1,'flyBase');
   const panel=(...a)=>board('flyTrim',...a),oak=(...a)=>board('flyBase',...a);
   const {width,run,tread,rise,foot,edge}=flySteps(o);
-  if(!progress)for(let i=0;i<6;i++){
+  const style=progress?'classic':o.loftStyle||'classic';
+  const ladder=style==='owner'||style==='nest';
+  const red='#a32821';
+  if(ladder){
+   const railX=-W-175;
+   for(const z of [D-680,D-185]){
+    cyl(railX,12,z,39,(level+25)+356,39,red);
+    cyl(railX,0,z,62,15,62,'#582d25');
+    cyl(railX+150,(level+25)-60,z,39,415,39,red);
+    const handle=piece(cached('loop',()=>new T.TorusGeometry(75,19.5,12,32,Math.PI)),railX+75,(level+25)+355,z,1,1,1,red);
+    handle.name='复古红云梯 · 回弯扶手';
+    for(const y of [(level+25)-65,(level+25)-280])box(railX,y,z,187,31,32,red,12).position.x+=89
+   }
+   for(let i=1;i<=5;i++){
+    const step=box(railX,(level+25)*i/5-36,D-432.5,136,36,498,red,14);
+    step.name='云梯踏步 '+i;
+    for(let j=-2;j<=2;j++)box(railX+j*19,(level+25)*i/5-1,D-432.5,6,2,447,'#762622')
+   }
+  }
+  if(style==='owner'||style==='dots'){
+   const length=w*.8,depth=d*.6,cx=W-length/2,front=D-depth,roof=level-90;
+   const white=(...a)=>board('drawer',...a);
+   box(cx,0,D-depth/2+25,length-90,93,depth-60,'#84786a',4);
+   box(cx,90,D-depth/2+14,length-14,roof-93,depth-30,'#b7afa3',3);
+   for(const s of [-1,1])white(cx+s*(length/2-10),86,D-depth/2,20,roof-86,depth,3);
+   for(let i=0;i<4;i++){
+    const width=(length-40)/4,x=W-length+20+width*(i+.5);
+    const opened=i===0&&o.drawerOpen;
+    const offset=opened?410:0;
+    const face=white(x,92,front+10-offset,width-4,roof-95,22,5);
+    face.name='白色抽拉柜 '+(i+1);
+    if(opened){
+     white(x,114,front-202,width-32,18,413);
+     for(const sign of [-1,1])white(x+sign*(width/2-22),127,front-196,18,roof-196,407);
+     for(const y of [352,601,837])white(x,y,front-191,width-44,16,402)
+    }
+    if(style==='dots'){
+     cyl(x,716,front-22-offset,44,28,44,['#ffbf3e','#88b6c5','#d28769','#afbe83'][i]).rotation.x=Math.PI/2
+    }else{
+     box(x,roof-116,front-3-offset,128,18,9,'#756455',4)
+    }
+   }
+   strip(cx,roof+2,front-4,length-30,6,8);
+  }
+  if(style==='nest'){
+   oak(0,0,0,w-75,143,d-36,10);
+   box(0,147,32,w-126,134,d-152,'#e9dabe',51);
+   for(let i=-1;i<=1;i++)box(i*w*.302,242,D-176,w*.296,553,238,'#e4d5b9',88).rotation.x=.13;
+   orb(-440,410,D-370,398,360,174,'#c79052');
+   strip(0,83,-D+18,w-152,9,7);
+  }
+  if(style==='dots'||style==='nest'){
+   const arch=style==='nest';
+   const outline=new T.Shape();
+   const width=d-93,height=h-(level+25)-4;
+   outline.moveTo(0,0);outline.lineTo(width,0);outline.lineTo(width,height);outline.lineTo(0,height);outline.closePath();
+   const openings=arch?[[.18,.35,.085],[.27,.68,.107]]:[[.13,.41,.084],[.31,.7,.136],[.37,.26,.087],[.5,.48,.055],[.88,.83,.05]];
+   for(const [u,v,r] of openings){
+    const hole=new T.Path();hole.absarc(u*width,height*v,Math.min(height,width)*r,0,Math.PI*2,true);outline.holes.push(hole)
+   }
+   const gate=width*.72,rad=width*.194,y=height*.61;
+   const door=new T.Path();door.moveTo(gate-rad,32);door.lineTo(gate-rad,y);door.absarc(gate,y,rad,Math.PI,0,true);door.lineTo(gate+rad,32);door.closePath();outline.holes.push(door);
+   const facade=cached(['奶酪',style,width,height].join(),()=>{
+    const geo=new T.ExtrudeGeometry(outline,{depth:38,bevelSize:3,bevelThickness:3,bevelSegments:3,curveSegments:32});
+    geo.rotateY(-Math.PI/2);return geo
+   });
+   const frontPanel=piece(facade,-W+46,(level+25),-D+90,1,1,1,bone);
+   frontPanel.userData.board='flyTrim';frontPanel.name='奶酪圆窗与拱门';
+   if(!arch){
+    for(const t of [.13,.31])oak(-W-12,(level+25)+height*(t===.13?.41:.70),-D+90+width*t,36,56,width*.32,16);
+    for(let i=0;i<5;i++)for(let j=0;j<2;j++){
+     const m=box(-390+i*340,3,-D-490+j*365,334,9,355,['#da7963','#ddac44','#6f9b90','#a9667a','#3c536e'][(i+j)%5],4);
+     m.name='跳房子地垫';
+     const texKey='number'+(2*i+j+1);
+     if(!mats.has(texKey)){
+      const cv=document.createElement('canvas');cv.width=cv.height=128;
+      const ctx=cv.getContext('2d');ctx.fillStyle='white';ctx.font='bold 90px sans-serif';ctx.textAlign='center';ctx.fillText(2*i+j+1,64,96);
+      mats.set(texKey,new T.MeshStandardMaterial({map:new T.CanvasTexture(cv),transparent:true}))
+     }
+     const number=piece(cached('matDigit',()=>new T.PlaneGeometry(230,230)),m.position.x,13,m.position.z,1,1,1,'#ffffff');
+     number.material=mats.get(texKey);number.rotation.set(-Math.PI/2,0,-Math.PI/2)
+    }
+   }
+  }
+
+  if(!progress&&!ladder)for(let i=0;i<6;i++){
    const length=i===5?470:tread,top=(i+1)*rise,cz=foot+i*tread+length/2;
    panel(edge-width/2,0,cz+5,width-12,top-29,length-10);
    oak(edge-width/2,top-29,cz,width,29,length,4);
@@ -4255,6 +4348,40 @@ if(!progress&&showBed){const mW=w*.69,mD=d*.75;
  if(k==='frame'){feet(h,dark,36);for(let i of [-1,1]){box(0,h-40,i*d*.37,w,40,40);box(i*w*.394,h-40,0,40,40,d)}}
  else{const base=catalog[k];g.scale.set(w/base[2],h/base[4],d/base[3]);furniture(k,base[2],base[3],base[4],c,box,cyl,orb,piece,g)}
  }
+ if(o.foyer&&!progress&&o.name==='入户地面'){
+  function woodPanel(x,y,z,a,b,e){
+   const m=box(x,y,z,a,b,e,'#9c5737',3);
+   m.userData.board='entryWood';m.name='玄关木作';return m
+  }
+  woodPanel(-774,0,0,40,cut?830:2440,1510);
+  woodPanel(-628,0,0,256,472,1510);
+  for(let i=0;i<3;i++)woodPanel(-492,62,-502+i*502,18,396,498);
+  box(-484,0,0,10,60,1480,'#613720');
+  box(-625,472,0,304,22,1520,'#e8d5b9',4);
+  if(!cut){
+   woodPanel(-744,510,445,23,1880,551);
+   const holes=new T.InstancedMesh(cached('peghole',()=>new T.CircleGeometry(7,10)),material('#3d1e13'),108);
+   for(let i=0;i<108;i++)holes.setMatrixAt(i,new T.Matrix4().makeRotationY(Math.PI/2).setPosition(-731,627+Math.floor(i/6)*96,241+(i%6)*80));
+   g.add(holes);
+   for(const [x,y] of [[1,6],[4,8],[2,10]])cyl(-693,597+y*96,241+x*80,24,71,24,'#dbad7d').rotation.z=Math.PI/2;
+   for(let i=0;i<6;i++){
+    box(-742,1780+i*96,-313,21,6,873,'#613720');
+    const light=box(0,2540,-730+i*304,644,34,284,'#fff2d8');
+    if(!mats.has('foyerGlow'))mats.set('foyerGlow',new T.MeshStandardMaterial({color:'#fff3d8',emissive:'#ffe1ac',emissiveIntensity:1.45}));
+    light.material=mats.get('foyerGlow');
+    woodPanel(0,2536,-877+i*304,664,51,19)
+   }
+   for(const side of [-1,1])woodPanel(side*327,2534,25,18,57,1830);
+   woodPanel(0,2536,937,664,51,19);
+   box(-715,940,-293,52,769,758,'#e8ddca',5);
+   box(-687,959,-293,6,732,722,'#fff8eb');
+   box(-681,1030,-293,8,590,585,'#cc5938');
+   for(const [z,y,r,c] of [[-355,1420,165,'#eec255'],[-202,1240,149,'#29436d'],[-413,1195,100,'#678771']]){
+    const disc=piece(cached('sunart',()=>new T.CircleGeometry(1,48)),-673+(y-1180)/50,y,z,r,r,1,c);disc.rotation.y=Math.PI/2
+   }
+  }
+ }
+
  return mapMesh(o,g)
 }
 const realTex={},ready=[];
@@ -4987,6 +5114,10 @@ function readProject(data){
  if(['wood','plain','tile'].includes(raw.finish))o.finish=raw.finish;
  if(raw.skins){o.skins={};for(let k of Object.keys(finishTypes)){let a=cleanSkin(raw.skins[k]);if(a)o.skins[k]=a}}if(o.k==='door'){for(const k of ['noFrame','noLeaf'])if(typeof raw[k]==='boolean')o[k]=raw[k]}if(Number.isFinite(raw.lowerTop)&&raw.lowerTop>=365&&raw.lowerTop<=o.h-100)o.lowerTop=raw.lowerTop;if(o.k==='frame'&&['fly','left','right','end'].includes(raw.rig))o.rig=raw.rig;
  if(['tank','equipment','ladder','protection'].includes(raw.sitePart))o.sitePart=raw.sitePart;
+ if(o.rig==='fly'&&['dots','owner','nest','classic'].includes(raw.loftStyle)){
+  o.loftStyle=raw.loftStyle;o.drawerOpen=!!raw.drawerOpen
+ }
+ if(o.name==='入户地面'&&typeof raw.foyer==='boolean')o.foyer=raw.foyer;
  if(walls.includes(o.k)&&Array.isArray(raw.passes)){
  o.passes=raw.passes.map(q=>({at:+q.at,w:+q.w,h:+q.h,trim:!!q.trim}));
  if(!allGood(o))throw Error('门洞尺寸或位置无效')
@@ -4999,12 +5130,15 @@ out.items.push(o)}
 const finishTypes={
  fabric:['沙发、座椅与布艺','Fabric019',610,610,.95],timber:['家具木作与几面','Wood049',1200,1200,.55],
  flyBase:['飞屋 · 圆角平台与踏步','ash',780,2000,.42],
+ drawer:['飞屋 · 抽拉柜','plain',620,1100,.49],
+ entryWood:['玄关 · 木饰面','board14',670,1220,.46],
  flyTrim:['飞屋 · 围板、双窗与立板','plain',800,1800,.52],
  closetBody:['衣帽间 · U 形层板','Wood096',1340,1340,.42],
  closetFace:['衣帽间 · 三角侧撑与封边','Wood096',1340,1340,.49],
  tile:['地砖','tile',900,900,.28],wood:['木地板','wood',1800,195,.58],paper:['墙纸','plain',600,1100,.86],wet:['墙砖','wet',800,400,.31],door:['木门','door',850,2200,.48],stone:['背景墙','stone',2000,2800,.23],top:['台面','tile',1200,600,.27],cab:['柜门','plain',580,750,.48],sill:['飘窗石','tile',1650,700,.3]};
 const assets={},texPool=new Map(),skins=new Map();
 const library={"Wood094":["蜜色橡木","木作",1650,0.62,"./qm/Wood094-4.jpg","./qm/Wood094-5.jpg","./qm/Wood094-6.jpg","./qm/Wood094-7.jpg"],"Wood049":["烟熏白蜡","木作",1600,0.64,"./qm/Wood049-4.jpg","./qm/Wood049-5.jpg","./qm/Wood049-6.jpg","./qm/Wood049-7.jpg"],"Wood051":["炭烧榆木","木作",1800,0.52,"./qm/Wood051-4.jpg","./qm/Wood051-5.jpg","./qm/Wood051-6.jpg","./qm/Wood051-7.jpg"],"Wood077":["深胡桃木","木作",1450,0.64,"./qm/Wood077-4.jpg","./qm/Wood077-5.jpg","./qm/Wood077-6.jpg","./qm/Wood077-7.jpg"],"Wood096":["原色松木","木作",1320,0.64,"./qm/Wood096-4.jpg","./qm/Wood096-5.jpg","./qm/Wood096-6.jpg","./qm/Wood096-7.jpg"],"WoodFloor051":["拼接木板","木作",2860,0.7,"./qm/WoodFloor051-4.jpg","./qm/WoodFloor051-5.jpg","./qm/WoodFloor051-6.jpg","./qm/WoodFloor051-7.jpg"],"Marble021":["雪白金丝","石材",1800,0.44,"./qm/Marble021-4.jpg","./qm/Marble021-5.jpg","./qm/Marble021-6.jpg","./qm/Marble021-7.jpg"],"Travertine001":["流纹洞石","石材",2000,0.53,"./qm/Travertine001-4.jpg","./qm/Travertine001-5.jpg","./qm/Travertine001-6.jpg","./qm/Travertine001-7.jpg"],"Marble016":["墨绿大理石","石材",1450,0.45,"./qm/Marble016-4.jpg","./qm/Marble016-5.jpg","./qm/Marble016-6.jpg","./qm/Marble016-7.jpg"],"Marble006":["黑金石","石材",1850,0.4,"./qm/Marble006-4.jpg","./qm/Marble006-5.jpg","./qm/Marble006-6.jpg","./qm/Marble006-7.jpg"],"Marble012":["银灰云石","石材",1600,0.45,"./qm/Marble012-4.jpg","./qm/Marble012-5.jpg","./qm/Marble012-6.jpg","./qm/Marble012-7.jpg"],"Terrazzo001":["细粒水磨石","石材",1150,0.58,"./qm/Terrazzo001-4.jpg","./qm/Terrazzo001-5.jpg","./qm/Terrazzo001-6.jpg","./qm/Terrazzo001-7.jpg"],"Plaster001":["暖白灰泥","墙砖",1650,0.93,"./qm/Plaster001-4.jpg","./qm/Plaster001-5.jpg","./qm/Plaster001-6.jpg","./qm/Plaster001-7.jpg"],"Plaster004":["水泥灰泥","墙砖",1750,0.87,"./qm/Plaster004-4.jpg","./qm/Plaster004-5.jpg","./qm/Plaster004-6.jpg","./qm/Plaster004-7.jpg"],"Concrete034":["清水混凝土","墙砖",2000,0.89,"./qm/Concrete034-4.jpg","./qm/Concrete034-5.jpg","./qm/Concrete034-6.jpg","./qm/Concrete034-7.jpg"],"Tiles074":["棋盘砖","墙砖",1200,0.53,"./qm/Tiles074-4.jpg","./qm/Tiles074-5.jpg","./qm/Tiles074-6.jpg","./qm/Tiles074-7.jpg"],"Tiles082":["绿石折线砖","墙砖",900,0.53,"./qm/Tiles082-4.jpg","./qm/Tiles082-5.jpg","./qm/Tiles082-6.jpg","./qm/Tiles082-7.jpg"],"Tiles107":["白釉方砖","墙砖",800,0.46,"./qm/Tiles107-4.jpg","./qm/Tiles107-5.jpg","./qm/Tiles107-6.jpg","./qm/Tiles107-7.jpg"],"Fabric019":["米白棉麻","织物",480,0.97,"./qm/Fabric019-4.jpg","./qm/Fabric019-5.jpg","./qm/Fabric019-6.jpg","./qm/Fabric019-7.jpg"],"Fabric001":["雾灰细织","织物",510,0.98,"./qm/Fabric001-4.jpg","./qm/Fabric001-5.jpg","./qm/Fabric001-6.jpg","./qm/Fabric001-7.jpg"],"Fabric023":["深海绒布","织物",640,0.95,"./qm/Fabric023-4.jpg","./qm/Fabric023-5.jpg","./qm/Fabric023-6.jpg","./qm/Fabric023-7.jpg"],"Fabric041":["赤褐提花","织物",470,0.96,"./qm/Fabric041-4.jpg","./qm/Fabric041-5.jpg","./qm/Fabric041-6.jpg","./qm/Fabric041-7.jpg"],"Fabric007":["菱格靛蓝","织物",620,0.94,"./qm/Fabric007-4.jpg","./qm/Fabric007-5.jpg","./qm/Fabric007-6.jpg","./qm/Fabric007-7.jpg"],"Carpet008":["黄麻方格","织物",1120,0.99,"./qm/Carpet008-4.jpg","./qm/Carpet008-5.jpg","./qm/Carpet008-6.jpg","./qm/Carpet008-7.jpg"],"Leather004":["焦糖皮革","皮革",820,0.76,"./qm/Leather004-4.jpg","./qm/Leather004-5.jpg","./qm/Leather004-6.jpg","./qm/Leather004-7.jpg"],"Leather001":["咖啡皮革","皮革",890,0.75,"./qm/Leather001-4.jpg","./qm/Leather001-5.jpg","./qm/Leather001-6.jpg","./qm/Leather001-7.jpg"]};
+Object.assign(library,{"board0":["高雅灰","千年舟",620,0.48,"./qm/board0.jpg",null,null,"./qm/board0.jpg"],"board1":["象牙白","千年舟",620,0.48,"./qm/board1.jpg",null,null,"./qm/board1.jpg"],"board2":["雾月咖","千年舟",620,0.48,"./qm/board2.jpg",null,null,"./qm/board2.jpg"],"board3":["烟墨灰","千年舟",620,0.48,"./qm/board3.jpg",null,null,"./qm/board3.jpg"],"board4":["乌金木","千年舟",620,0.48,"./qm/board4.jpg",null,null,"./qm/board4.jpg"],"board5":["醉雨西湖","千年舟",620,0.48,"./qm/board5.jpg",null,null,"./qm/board5.jpg"],"board6":["银灰靓木","千年舟",620,0.48,"./qm/board6.jpg",null,null,"./qm/board6.jpg"],"board7":["流影金橡","千年舟",620,0.48,"./qm/board7.jpg",null,null,"./qm/board7.jpg"],"board8":["苏格兰橡木","千年舟",620,0.48,"./qm/board8.jpg",null,null,"./qm/board8.jpg"],"board9":["A4-1 浅胡桃","千年舟",620,0.48,"./qm/board9.jpg",null,null,"./qm/board9.jpg"],"board10":["A4-2 棕橡","千年舟",620,0.48,"./qm/board10.jpg",null,null,"./qm/board10.jpg"],"board11":["A4-3 深棕","千年舟",620,0.48,"./qm/board11.jpg",null,null,"./qm/board11.jpg"],"board12":["皓月白","千年舟",620,0.48,"./qm/board12.jpg",null,null,"./qm/board12.jpg"],"board13":["奶黄色","千年舟",620,0.48,"./qm/board13.jpg",null,null,"./qm/board13.jpg"],"board14":["深秋胡桃","千年舟",620,0.48,"./qm/board14.jpg",null,null,"./qm/board14.jpg"],"board15":["芬迪胡桃","千年舟",620,0.48,"./qm/board15.jpg",null,null,"./qm/board15.jpg"],"board16":["艺境森林","千年舟",620,0.48,"./qm/board16.jpg",null,null,"./qm/board16.jpg"],"board17":["摩卡森林浅","千年舟",620,0.48,"./qm/board17.jpg",null,null,"./qm/board17.jpg"],"board18":["时光胡桃","千年舟",620,0.48,"./qm/board18.jpg",null,null,"./qm/board18.jpg"],"board19":["月流星连","千年舟",620,0.48,"./qm/board19.jpg",null,null,"./qm/board19.jpg"],"board20":["丝路花雨","千年舟",620,0.48,"./qm/board20.jpg",null,null,"./qm/board20.jpg"],"board21":["烟雨江南","千年舟",620,0.48,"./qm/board21.jpg",null,null,"./qm/board21.jpg"],"board22":["B3-3 浅木","千年舟",620,0.48,"./qm/board22.jpg",null,null,"./qm/board22.jpg"],"board23":["B3-4 织灰","千年舟",620,0.48,"./qm/board23.jpg",null,null,"./qm/board23.jpg"],"board24":["琥珀色","单板",800,0.48,"./qm/board24.jpg",null,null,"./qm/board24.jpg"],"board25":["浅金柚","单板",800,0.48,"./qm/board25.jpg",null,null,"./qm/board25.jpg"],"board26":["直纹浅木","单板",800,0.48,"./qm/board26.jpg",null,null,"./qm/board26.jpg"],"board27":["原木色","单板",800,0.48,"./qm/board27.jpg",null,null,"./qm/board27.jpg"]});
 const builtin={...surfaces};for(const [k,v] of Object.entries(library))builtin[k]=v[4];
 for(const id of ['ash','linen','oakdark','terrazzo','slate','chalk']){
  const cv=document.createElement('canvas');cv.width=cv.height=512;const ctx=cv.getContext('2d');
@@ -5047,7 +5181,7 @@ function realFinish(o,m,a,slot){
  if(!skins.has(key)){
   const tex=getTex(a.tex),info=library[a.tex],soft=info?.[1]==='织物';
   const mat=new T.MeshStandardMaterial({name:(finishTypes[slot]?.[0]||'配件')+' · '+(info?.[0]||a.tex),map:tex,color:a.tint,roughness:a.rough,side:o.k==='drape'?T.DoubleSide:T.FrontSide});
-  if(info){
+  if(info?.[5]){
    if(a.bump>0){mat.normalMap=detailTexture(a.tex,5);mat.normalScale.setScalar(a.bump)}
    mat.roughnessMap=detailTexture(a.tex,6);mat.metalnessMap=mat.roughnessMap;mat.metalness=0;mat.roughness=Math.min(1,a.rough*1.17);
    if(soft)mat.roughness=1;
@@ -5086,7 +5220,7 @@ function matList(){
 }
 let matFilter='';
 function matTabs(){
- $('swatches').innerHTML=['','木作','石材','墙砖','织物','皮革'].map(t=>'<button class="'+(matFilter===t?'on':'')+'" data-set="'+t+'">'+(t||'全部')+'</button>').join('');
+ $('swatches').innerHTML=['','千年舟','单板','木作','石材','墙砖','织物','皮革'].map(t=>'<button class="'+(matFilter===t?'on':'')+'" data-set="'+t+'">'+(t||'全部')+'</button>').join('');
  $('swatches').onclick=e=>{let t=e.target.closest('[data-set]');if(!t)return;readDraft();matFilter=t.dataset.set;paintDraft();$('mtiles').scrollTop=0}
 }
 function swatchPic(t){return assets[t]||library[t]?.[7]||('data:image/jpeg;base64,'+builtin[t])}
@@ -5121,7 +5255,7 @@ function getTex(t){
  const src=assets[t]||library[t]?.[4]||(builtin[t]?'data:image/jpeg;base64,'+builtin[t]:null);
  if(!src)return null;
  const texture=new T.TextureLoader().load(src,()=>{resolve();scheduleFrame()},undefined,()=>resolve());let resolve;ready.push(new Promise(r=>resolve=r));
- texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;if(!assets[t])texture.userData.mimeType='image/jpeg';texture.wrapS=texture.wrapT=library[t]?T.RepeatWrapping:T.MirroredRepeatWrapping;texPool.set(t,texture);return texture
+ texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;if(!assets[t])texture.userData.mimeType='image/jpeg';texture.wrapS=texture.wrapT=library[t]?.[5]?T.RepeatWrapping:T.MirroredRepeatWrapping;texPool.set(t,texture);return texture
 }
 function meshSlot(o,m){
  if(m.userData.forFinish)return m.userData.forFinish;
@@ -5185,7 +5319,8 @@ function mapMesh(o,g){
 }
 function eligible(o,k){
  if(k==='fabric')return !o.fixed&&fabricKinds.includes(o.k);if(k==='timber')return !o.fixed&&timberKinds.includes(o.k);
- if(o.rig)return o.rig==='fly'?['flyBase','flyTrim'].includes(k):['closetBody','closetFace'].includes(k);
+ if(o.rig)return o.rig==='fly'?['flyBase','flyTrim','drawer'].includes(k):['closetBody','closetFace'].includes(k);
+ if(k==='entryWood')return o.name==='入户地面';
  if(o.k==='floor')return k===(o.finish==='wood'?'wood':'tile');
  if(k==='paper')return walls.includes(o.k);
  if(k==='stone')return ['卫浴 2 隔墙','外墙转角'].includes(o.name);
@@ -5197,7 +5332,7 @@ function eligible(o,k){
 let slotId='fabric',scopeId='*',draft;
 function defaultSkin(k){
  const [,tex,width,depth,rough]=finishTypes[k];
- return {tex,width,depth,rough,tint:k==='flyTrim'?'#f2e9de':k==='closetFace'?'#ffefda':k==='paper'?'#efe4d8':k==='cab'?'#ae967e':'#ffffff',angle:0,bump:k==='paper'?.3:.12}
+ return {tex,width,depth,rough,tint:k==='entryWood'?'#dbab83':k==='flyTrim'?'#f2e9de':k==='closetFace'?'#ffefda':k==='paper'?'#efe4d8':k==='cab'?'#ae967e':'#ffffff',angle:0,bump:k==='paper'?.3:.12}
 }
 function chooseTargets(){return state.items.filter(o=>eligible(o,slotId)&&(scopeId==='*'||scopeId===o.id))}
 function showSkin(){
@@ -5216,6 +5351,7 @@ function showSkin(){
 function paintDraft(){
  const labels={ash:'白蜡木',plain:'纯色',tile:'浅石',wood:'浅橡木',wet:'米灰砖',stone:'云纹石',door:'木门',linen:'亚麻',oakdark:'胡桃木',terrazzo:'水磨石',slate:'青灰岩',chalk:'暖白'};
  matTabs();$('mtiles').innerHTML=matList().map(t=>'<button data-skin="'+t+'" class="'+(draft.tex===t?'chosen':'')+'"><i style="background-image:'+(t==='plain'?'none':'url('+swatchPic(t)+')')+'"></i>'+esc(library[t]?.[0]||labels[t]||'自定义')+'</button>').join('');
+ if(['千年舟','单板'].includes(matFilter))$('mstatus').textContent='照片取样 · 色差以实物为准，A / B 编号表示原色卡的行和列。';
  for(let k of ['tint','width','depth','angle','rough','bump'])$('m'+k).value=draft[k];
  $('mrough').oninput=$('mbump').oninput=readDraft;readDraft()
 }
@@ -5245,7 +5381,9 @@ $('mfile').onchange=async e=>{
 };
 function applySkin(clear=false){
  readDraft();const targets=chooseTargets();if(!targets.length)return;if(slotId==='door'&&!inside)cut=false;
- change(()=>{for(const o of targets){o.skins??={};if(!o.fixed)state.sky='';if(!o.fixed||o.k==='floor'){state.progress=false;if(!o.fixed)state.decor=true}if(o.rig){state.site=true;state.bare=false;state.progress=false}if(clear)delete o.skins[slotId];else o.skins[slotId]=cleanSkin(draft)}},false);
+ change(()=>{for(const o of targets){o.skins??={};
+ if(slotId==='entryWood'){o.foyer=true;state.progress=false;state.bare=false}
+ if(slotId==='drawer'&&!['owner','dots'].includes(o.loftStyle))pickLoft(o,'owner');if(!o.fixed)state.sky='';if(!o.fixed||o.k==='floor'){state.progress=false;if(!o.fixed)state.decor=true}if(o.rig){state.site=true;state.bare=false;state.progress=false}if(clear)delete o.skins[slotId];else o.skins[slotId]=cleanSkin(draft)}},false);
  if(clear)showSkin();
  $('mstatus').textContent=(clear?'已恢复原材质':'已应用')+' · '+targets.length+' 处。点「保存版本」后家人可同步查看。'
 }
@@ -5301,6 +5439,47 @@ photos.push(['悬浮飞屋','通道侧钢架 · 施工实拍',8],['衣帽间','�
 refs.push('./qm/r15.png','./qm/r16.png');
 photos.push(['飞屋','平台基层板 · 00:14',8],['飞屋','钢架外露 · 00:18',8],['厨房','柜体、台面与水槽 · 00:44',7],['设备区','圆筒与壁挂设备 · 01:06',0],['衣帽间','双层裸钢架 · 01:40',2],['卫浴','玻璃淋浴隔断 · 02:11',3]);
 refs.push(...["./qm/r17.jpg", "./qm/r18.jpg", "./qm/r19.jpg", "./qm/r20.jpg", "./qm/r21.jpg", "./qm/r22.jpg"]);
+function flyPart(){return state.items.find(o=>o.rig==='fly')}
+function entryPart(){return state.items.find(o=>o.name==='入户地面')}
+function climbing(o){return ['owner','nest'].includes(o?.loftStyle)}
+function pickLoft(o,style){
+ o.loftStyle=style;
+ o.drawerOpen=false;
+ o.skins??={};
+ if(style==='classic'){delete o.skins.flyTrim;delete o.skins.flyBase;return}
+ o.skins.flyTrim={...defaultSkin('flyTrim'),tint:style==='dots'?'#ffe087':style==='nest'?'#f5bd42':'#ffce57'};
+ o.skins.flyBase={...defaultSkin('flyBase'),tex:style==='dots'?'board14':'board25',width:710,depth:1250,tint:'#ffffff'};
+ o.skins.drawer={...defaultSkin('drawer'),tint:'#fcfaf4'}
+}
+function collectionPane(){
+ const fly=flyPart(),entry=entryPart(),style=fly?.loftStyle||'classic';
+ const options=[['owner','我的飞屋','白柜 · 红云梯'],['dots','奶酪圆窗','木阶 · 数字毯'],['nest','拱门树屋','软榻 · 红云梯'],['classic','原有飞屋','双窗 · 木阶']];
+ const card=(action,name,detail,on,thumb)=>'<button data-act="'+action+'" class="concept '+(on?'active':'')+'"><img src="./qm/'+thumb+'.jpg" alt=""><b>'+name+'</b><small>'+detail+'</small></button>';
+ return '<section class="dsection"><div class="heading">飞屋方案<span>点击试装</span></div><div class="concepts">'+
+ (fly?options.map(([key,n,d])=>card('loft:'+key,n,d,key===style&&!state.progress&&!state.bare,key)).join(''):'')+
+ '</div>'+(fly&&['dots','owner'].includes(style)?'<div class="row">'+button('pullout',fly.drawerOpen?'收回抽拉柜':'拉开抽拉柜')+button('material:drawer','换柜板')+'</div>':'')+
+ (entry?'<div class="row">'+button('foyerview','查看玄关')+button('foyer',entry.foyer?'撤下暖木玄关':'加入暖木玄关',entry.foyer?'active':'')+'</div>':'')+
+ '<div class="row">'+button('boards','实拍板材 · 28 款')+button('angle:6','客厅日光')+button('angle:14','过厅')+'</div></section>'
+}
+function tryStyle(k,id){
+ const fly=flyPart(),entry=entryPart();
+ if(k==='boards'){
+  slotId=spot===16?'drawer':spot===15?'entryWood':spot===2?'closetBody':'flyTrim';scopeId='*';
+  $('studio').showModal();showSkin();matFilter='千年舟';paintDraft();return true
+ }
+ if(k==='foyerview'){enter(15);return true}
+ if(!['loft','pullout','foyer'].includes(k))return false;
+ if(k!=='foyer'&&!fly)return true;
+ change(()=>{
+  state.site=true;state.progress=false;state.bare=false;cut=false;
+  if(k==='loft'&&fly.loftStyle!==id)pickLoft(fly,id);
+  if(k==='pullout')fly.drawerOpen=!fly.drawerOpen;
+  if(k==='foyer')entry.foyer=!entry.foyer
+ });
+ if(!walkMode.active)enter(k==='foyer'?15:k==='pullout'?16:8);
+ return true
+}
+
 const spots=[
  ['客厅 · 飘窗',9420,4520,1370,9420,0,2],
  ['悬浮飞屋 · 平台内侧',11140,6200,1980,14520,5930,16],
@@ -5310,12 +5489,15 @@ const spots=[
  ['阳台 · 立管',731,3280,1480,794,6760,10],
  ['客厅 · 石纹墙',7300,4560,1325,8540,1400,11],
  ['客厅 · 厨房方向',6680,2000,1450,12400,2330,12],
- ['悬浮飞屋 · 入口',10300,5500,1520,13230,6300,14],
+ ['悬浮飞屋 · 入口',10630,4780,1360,12600,6020,14],
  ['客厅 · 沙发',6850,3550,1220,8640,1670,2],
  ['餐厅 · 餐桌',10000,4530,1360,11000,1850,12],
  ['主卧 · 床侧',4200,4160,1390,2750,6010,7],
  ['次卧 · 书桌',2160,3210,1340,3270,1460,1],
- ['悬浮飞屋 · 窗外侧',14340,4250,1750,13520,5350,14]
+ ['悬浮飞屋 · 窗外侧',14340,4250,1750,13520,5350,14],
+ ['客厅 · 通往飞屋',8740,4030,1450,11900,5070,2],
+ ['玄关 · 暖木画廊',11190,5120,1370,9540,5930,2],
+ ['悬浮飞屋 · 抽拉柜',11510,4390,890,13250,6110,14]
 ];
 let inside=false,pic=15,spot=6,yaw=0,tilt=-.06,fov=71,soffit,prevCut=true;
 const eye=new T.PerspectiveCamera(68,1,20,50000);
@@ -5335,7 +5517,9 @@ function enter(n,setPic=true){
  if(!renderer)return;
  swapTarget='';portal=null;if(!inside)prevCut=cut;inside=true;plan=false;cut=false;spot=n;selected='';tab=tab==='design'?'design':'photo';
  const [name,x,z,y,u,v,no]=spots[n];if(setPic)pic=no-1;
- yaw=Math.atan2(u-x,z-v);tilt=[-.045,-.09,.035,-.12,-.12,-.12,-.113,-.036,-.08,-.085,-.093,-.091,-.10,.295,-.09][n];fov=[61,78,79,78,76,72,64,61,76,62,62,70,68,86,65][n];if(n===13)fov=Math.min(108,Math.max(85,Math.atan(.97*stage.clientHeight/Math.max(stage.clientWidth,1))*360/Math.PI));
+ yaw=Math.atan2(u-x,z-v);tilt=[-.045,-.09,.035,-.12,-.12,-.12,-.113,-.036,-.08,-.085,-.093,-.091,-.10,.295,-.09][n];fov=[61,78,79,78,76,72,64,61,76,62,62,70,68,86,65][n];if(n>=14){tilt=n===16?-.12:-.085;fov=n===15?86:78}
+ if(n===8||n===16)fov=Math.max(fov,Math.min(102,Math.atan(.86*stage.clientHeight/stage.clientWidth)*360/Math.PI));
+ if(n===13)fov=Math.min(108,Math.max(85,Math.atan(.97*stage.clientHeight/Math.max(stage.clientWidth,1))*360/Math.PI));
  $('spots').value=n;refresh()
 }
 function backTo(p=false){swapTarget='';
@@ -6070,17 +6254,20 @@ function hiRes(){
 const ao={value:null};
 let signature='';
 function contact(){
- const key=JSON.stringify(state.items.filter(o=>visible(o,state)).map(o=>[o.k,o.x,o.z,o.w,o.d,o.h,o.rot,o.y,o.open,o.offset,o.passes]));
+ const key=JSON.stringify(state.items.filter(o=>visible(o,state)).map(o=>[o.k,o.x,o.z,o.w,o.d,o.h,o.rot,o.y,o.open,o.offset,o.loftStyle,o.drawerOpen,o.foyer,o.passes]));
  if(signature===key&&ao.value)return;signature=key;
  const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const pen=cv.getContext('2d');
  pen.setTransform(.0625,0,0,.0625,32,32);pen.fillStyle='#fff';pen.fillRect(-512,-512,16384,8192);
  const mask=document.createElement('canvas');mask.width=cv.width;mask.height=cv.height;const brush=mask.getContext('2d');brush.setTransform(.0625,0,0,.0625,32,32);
  for(const o of state.items){
+ if(o.foyer&&!state.progress&&!state.bare)brush.fillRect(o.x-800,o.z-755,316,1510);
  if(!visible(o,state)||o.k==='floor'||o.y>150||o.h<86)continue;
  brush.save();brush.translate(o.x,o.z);brush.rotate(o.rot*Math.PI/180);
  const rect=(x,w)=>{brush.fillRect(x,-o.d/2,w,o.d)};
  {
- if(walls.includes(o.k))spanBlocks(o,(a,b)=>rect(a,b-a));else rect(-o.w/2,o.w)}
+ if(walls.includes(o.k))spanBlocks(o,(a,b)=>rect(a,b-a));else if(o.rig==='fly'&&!state.bare&&!state.progress&&['owner','dots'].includes(o.loftStyle)){
+ brush.fillRect(-o.w*.3,-o.d*.1,o.w*.8,o.d*.6)
+ }else rect(-o.w/2,o.w)}
 
  brush.restore()
  }
@@ -6089,6 +6276,8 @@ function contact(){
  else{ao.value.image=cv;ao.value.needsUpdate=true}
 }
 const lightMode={value:0},level={value:1},roofH={value:2800};
+const dayBake={value:new T.TextureLoader().load('./qm/daylight.png',()=>{if(inside&&state.day&&!state.items.some(o=>o.passes?.length&&o.x>6450))bakeWeight.value=1;scheduleFrame()})};
+const bakeWeight={value:0};
 let skyTex=null;
 function illumination(){
  if(!renderer)return;
@@ -6132,27 +6321,40 @@ outgoingLight+=diffuseColor.rgb*vec3(1.,.84,.64)*(strip*.60+spotLight*.65);
 float rimGlow=exp(-abs(nearEdge-.39)*6.8)*smoothstep(H-.32,H-.025,y);
  outgoingLight+=vec3(1.,.766,.47)*rimGlow*.82;
  outgoingLight*=homeExposure;
+ if(y<.03 && flatness>.95 && P.x>6.45 && P.x<14.76){
+  float field=texture2D(dayBake,vec2((P.x-5.46)/10.08,1.-P.z/7.2)).r;
+  outgoingLight*=mix(1.,.67+field*.97,bakeWeight);
+  if(P.z<4.8 && P.x<12.4){
+   vec3 ray=reflect(normalize(homePos-cameraPosition),vec3(0.,1.,0.));
+   float hit=-P.z/min(-.001,ray.z);
+   vec2 pane=P.xy+ray.xy*hit;
+   float mask=smoothstep(6.58,6.85,pane.x)*(1.-smoothstep(12.04,12.28,pane.x))*smoothstep(.48,.72,pane.y)*(1.-smoothstep(2.2,2.51,pane.y));
+   float bar=smoothstep(.015,.082,abs(mod(pane.x-9.42+.69,1.38)-.69));
+   outgoingLight+=vec3(.44,.54,.65)*bar*mask*dayLevel*(1.-smoothstep(.2,.72,roughnessFactor))*.33;
+  }
+ }
 if(y<.4 && flatness>.8)outgoingLight*=mix(.39+.61*texture2D(contactMap,(homePos.xz+512.)/vec2(16384.,8192.)).r,1.,smoothstep(.02,.3,y));
 `;
 function shade(mat){
  if(!mat.isMeshStandardMaterial||mat.userData.litHouse)return;
  mat.userData.litHouse=true;mat.envMapIntensity=mat.transparent?.44:.285;
  mat.onBeforeCompile=shader=>{
- Object.assign(shader.uniforms,{contactMap:ao,dayLevel:lightMode,ceiling:roofH,homeExposure:level});
+ Object.assign(shader.uniforms,{dayBake,bakeWeight,contactMap:ao,dayLevel:lightMode,ceiling:roofH,homeExposure:level});
  shader.vertexShader='varying vec3 homePos,homeNormal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhomePos=(modelMatrix*vec4(position,1.)).xyz;homeNormal=mat3(modelMatrix)*normal;');
- shader.fragmentShader='varying vec3 homePos,homeNormal;uniform sampler2D contactMap;uniform float dayLevel,ceiling,homeExposure;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',lightCode+'\n#include <opaque_fragment>');
+ shader.fragmentShader='varying vec3 homePos,homeNormal;uniform sampler2D dayBake,contactMap;uniform float bakeWeight;uniform float dayLevel,ceiling,homeExposure;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',lightCode+'\n#include <opaque_fragment>');
  };mat.needsUpdate=true
 }
 let envStarted=false;function lightScene(){if(inside&&!envStarted&&renderer){envStarted=true;try{illumination()}catch(e){console.warn(e)}}
  if(!renderer)return;
  contact();const day=state.day!==false;
  lightMode.value=day?(state.golden?.43:1):0;level.value=state.exposure||1;roofH.value=state.height;
+ bakeWeight.value=inside&&day&&dayBake.value.image&&!state.items.some(o=>o.passes?.length&&o.x>6450)?1:0;
  if(inside){
  scene.background=day?daylightSky():new T.Color(day?'#e2ecf6':'#17202c');
  scene.backgroundIntensity=state.golden?1.1:1.78;
- warm.intensity=day?(state.golden?.91:1.34):.81;fill.intensity=day?.42:.22;
+ warm.intensity=day?(state.golden?.91:1.11):.81;fill.intensity=day?.42:.22;
  beams.forEach(l=>l.intensity=day?(state.golden?.82:.49):1.45);
- sun.visible=day;sun.intensity=state.golden?2.45:2.22;sun.color.set(state.golden?'#ffb26c':'#fff2d8');sun.position.set(state.golden?15050:2010,state.golden?4560:8720,-11300);
+ sun.visible=day;sun.intensity=state.golden?2.45:2.59;sun.color.set(state.golden?'#ffb26c':'#fff2d8');sun.position.set(state.golden?15050:2010,state.golden?4560:8720,-11300);
  glassGroup.children.forEach((m,i)=>{if(i<2){m.material.uniforms.color.value.set(i===0?(day?0x666769:0x85807b):0xb4aba5)}})
  }else{sun.position.set(2700,14100,-1200);sun.intensity=1.74;sun.color.set('#fff6ea')}
  renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -6197,6 +6399,13 @@ const walkMode=(()=>{
  flyAim.onclick=()=>{
   if(!stair)return;
   stop();
+  if(stair.ladder){
+   const up=lift(X,Z)>900;
+   const u=stair.edge+(up?-540:230),v=stair.d-433;
+   const x=stair.x+u*stair.c-v*stair.s,z=stair.z+u*stair.s+v*stair.c;
+   if(clear(x,z))jump([x,z],Math.PI/2+stair.rot*Math.PI/180,-.2);
+   else toast('落脚处有遮挡');return
+  }
   if(lift(X,Z)>900){jump([X,Z],Math.PI/2+stair.rot*Math.PI/180,-.14);return}
   const u=stair.edge-stair.width/2,v=stair.foot-427;
   jump(nearest(stair.x+u*stair.c-v*stair.s,stair.z+u*stair.s+v*stair.c,450,3),Math.PI+stair.rot*Math.PI/180,-.64)
@@ -6248,6 +6457,7 @@ const walkMode=(()=>{
  function lift(x,z){
   if(!stair)return 0;
   const [u,v]=local(stair,x,z),{edge,foot,run,rise,width}=stair;
+  if(stair.ladder)return u>=edge&&u<=stair.w&&v>=-stair.d&&v<=stair.d?rise*6:0;
   if(u<edge-width||v<foot||v>stair.d)return 0;
   if(u>=edge&&u<=stair.w)return rise*6;
   return u<edge?rise*6*clip((v-foot)/run,0,1):0
@@ -6261,16 +6471,19 @@ const walkMode=(()=>{
    const add=(u,v,a,b,kind='wall')=>{if(a>0&&b>0)blocks.push(rect(o,u,v,a,b,kind))};
    if(k==='floor'){
     if(!name.includes('设备区'))floors.push(rect(o,0,0,w,d,floorRoom(name)));
+    if(o.foyer&&!state.progress&&!state.bare)add(-642,0,316,1510,'fixed');
     if(name==='长阳台地面')add(510,d/2-245,310,148,'fixed');
     continue
    }
    if(o.sitePart==='protection')continue;
    if(o.rig==='fly'&&!state.bare&&!state.progress){
-    const f=flySteps(o);stair={...rect(o,0,0,w,d),...f};
+    const f=flySteps(o);stair={...rect(o,0,0,w,d),...f,ladder:climbing(o)};
     add(0,-d/2+38,w,76,'fixed');
     add(w/2-116,-d/4,232,d/2,'fixed');
-    add(f.edge+24,-d/2+(f.run+248)/2,48,f.run+248,'fixed');
+    if(!stair.ladder)add(f.edge+24,-d/2+(f.run+248)/2,48,f.run+248,'fixed');
     if(state.flyBed&&state.decor)add(0,40,w*.69,d*.75,'fixed');
+    if(stair.ladder)add(f.edge-87,d/2-432,174,550,'fixed');
+    if(o.drawerOpen)add(-w*.2,-d*.1-205,w*.2,410,'fixed');
 
 
     continue
@@ -6334,7 +6547,7 @@ const walkMode=(()=>{
   const up=lift(X,Z),eyeline=height+up*Math.min(1,Math.max(0,(state.height-635-height)/1173));
   flyActions.hidden=!(zone===3&&stair);
   flyToggle.textContent=state.flyClosed?'向外翻开双窗':'合上双窗';
-  flyAim.textContent=up>900?'面向平台':'面向楼梯';
+  flyAim.textContent=stair?.ladder?(up>900?'下云梯':'上云梯'):(up>900?'面向平台':'面向楼梯');
   movePanels();eye.position.set(X,eyeline,Z);eye.lookAt(X+1000*Math.cos(tilt)*Math.sin(yaw),eyeline+1000*Math.sin(tilt),Z-1000*Math.cos(tilt)*Math.cos(yaw));
   $('turnDegrees').textContent=((Math.round(yaw*180/Math.PI)%360+360)%360)+'°';
   eye.aspect=stage.clientWidth/Math.max(1,stage.clientHeight);eye.fov=fov;eye.updateProjectionMatrix();eye.updateMatrixWorld();
@@ -6533,8 +6746,13 @@ function paintMap(){
     svg+=piece(x,y,w,d,tone,'#77634e',fly?80:0);
     if(fly){
      const {width,tread,foot}=flySteps(o);
+     if(climbing(o)){
+      svg+=piece(x-185,d/2-685,185,510,'#aa3229');
+      for(let i=0;i<5;i++)svg+=piece(x-176,d/2-657+i*105,172,20,'#ffe2b4')
+     }else{
      for(let i=0;i<6;i++)svg+=piece(x-width,foot+i*tread,width,i===5?470:tread,tone,'#634d39');
-     svg+='<path d="M'+(x-width/2)+' '+(foot+92)+'v930m-85 -125l85 125 85 -125" fill="none" stroke="#fff" stroke-width="26"/>';
+     svg+='<path d="M'+(x-width/2)+' '+(foot+92)+'v930m-85 -125l85 125 85 -125" fill="none" stroke="#fff" stroke-width="26"/>';}
+ if(['dots','owner'].includes(o.loftStyle))svg+=piece(-w*.3,-d*.1,w*.8,d*.6,'#fffaf0','#957656');
     }
     if(fly&&state.flyBed&&state.decor)svg+=piece(x+455,y+176,w-690,d-315,'#f0e6d9','#baa990',85)+piece(x+580,y+176,360,d-315,'#94a394');
   }else for(let i=1;i<n;i++)svg+=end?piece(x,y+d*i/n,w,18,'#ac967e'):piece(x+w*i/n,y,18,d,'#95a49e');
@@ -6784,10 +7002,10 @@ function favorite(){
 }
 function goFavorite(i){
  const c=state.cameras?.[i];if(!renderer||!c)return;
- spots[14]=[c.name+' · 机位 '+(i+1),c.x,c.z,c.y,c.x+Math.sin(c.yaw)*2000,c.z-Math.cos(c.yaw)*2000,2];
+ spots[17]=[c.name+' · 机位 '+(i+1),c.x,c.z,c.y,c.x+Math.sin(c.yaw)*2000,c.z-Math.cos(c.yaw)*2000,2];
  $('spots').innerHTML=spots.map(([s],i)=>'<option value="'+i+'">'+esc(s)+'</option>').join('');
  $('spots').lastElementChild.disabled=true;
- enter(14,false);tilt=c.tilt;yaw=c.yaw;fov=c.fov;view()
+ enter(17,false);tilt=c.tilt;yaw=c.yaw;fov=c.fov;view()
 }
 function favoriteList(){
  if(!state.cameras?.length)return '';
@@ -6806,7 +7024,8 @@ const icon=p=>'<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentCo
 function designPane(){
  const now=currentSun();
  return '<div class="pre">FLYING HOME &nbsp; / &nbsp; INTERIORS</div><div class="titleline"><h2>空间预览</h2><span>'+(state.progress?'现场进度':'完工方案')+'</span></div>'+
- '<div class="dsection"><div class="heading">飞屋与衣帽间<span>室内环看</span></div><div class="views" style="grid-template-columns:repeat(2,1fr)">'+[[1,'飞屋内侧'],[13,'窗外侧'],[8,'楼梯入口'],[2,'悬浮衣柜']].map(([k,n])=>button('angle:'+k,n,inside&&spot===k?'active':'')).join('')+'</div><div class="row">'+button('sashes',state.flyClosed||state.progress||state.bare?'向外翻开双窗':'合上双窗')+button('bedding',state.flyBed&&state.decor&&!state.progress?'收起床品':'铺上床品')+'</div></div>'+
+ collectionPane()+
+ '<div class="dsection"><div class="heading">飞屋与衣帽间<span>室内环看</span></div><div class="views" style="grid-template-columns:repeat(2,1fr)">'+[[1,'飞屋内侧'],[13,'窗外侧'],[8,'飞屋入口'],[2,'悬浮衣柜']].map(([k,n])=>button('angle:'+k,n,inside&&spot===k?'active':'')).join('')+'</div><div class="row">'+button('sashes',state.flyClosed||state.progress||state.bare?'向外翻开双窗':'合上双窗')+button('bedding',state.flyBed&&state.decor&&!state.progress?'收起床品':'铺上床品')+'</div></div>'+
  '<div class="dsection"><div class="heading">环境光线<button data-act="high" class="flat">'+(state.hq===false?'流畅':'精细')+' ⇄</button></div><div class="dlight">'+lighting.map(([id,n,p])=>'<button class="'+(now===id?'on':'')+'" data-act="sun:'+id+'">'+icon(p)+n+'</button>').join('')+'</div>'+
  '<label class="measure">曝光<input type="range" id="levelSlide" min="0.5" max="1.6" step=".05" value="'+(state.exposure||1)+'"><span id="levelNum">'+(state.exposure||1).toFixed(2)+'</span></label></div>'+
  '<div class="dsection"><div class="heading">软装配色<span>保留硬装</span></div><div class="moods">'+looks.map(([id,n,...colors])=>'<button class="'+(id===state.sky&&!state.progress?'active':'')+'" data-act="mood:'+id+'"><div>'+colors.map(cl=>'<i style="background:'+cl+'"></i>').join('')+'</div>'+n+'</button>').join('')+'</div></div>'+
@@ -6855,6 +7074,7 @@ function toggleOutward(){
  step(started)
 }
 function studioAction(k,id,act){
+ if(tryStyle(k,id))return true;
  if(k==='sashes'){toggleOutward();return true}
  if(k==='bedding'){
   change(()=>{state.flyBed=!(state.flyBed&&state.decor&&!state.progress&&!state.bare);state.site=true;state.progress=false;state.bare=false;cut=false;state.decor=true});
@@ -6901,7 +7121,7 @@ async function startStudio(){
  try{
    if(!renderer){refresh();return}
    priming=true;stage.classList.add('loading');
-   const linked={'#fly':1,'#windows':13,'#closet':2,'#stairs':8};
+   const linked={'#fly':1,'#windows':13,'#closet':2,'#stairs':8,'#cheese':8,'#entry':15,'#drawer':16,'#living':6,'#hall':14};
    enter(linked[location.hash]??6);
    window.addEventListener('hashchange',()=>{const n=linked[location.hash];if(n!=null&&renderer&&!walkMode.active)enter(n)});
    await Promise.race([Promise.all(ready),new Promise(r=>setTimeout(r,3800))]);
@@ -6944,7 +7164,8 @@ const family=(()=>{
   }finally{clearTimeout(timer)}
  }
  function convert(p){
-  const d=readProject(p||first);d.hq=state.hq??(innerWidth>=800);
+  const d=readProject(p?.sampleHome?{"day":true,"exposure":1,"protect":false,"height":2800,"site":true,"decor":false,"title":"袋鼠宝宝的飞屋之家","items":[{"id":"a1","k":"floor","name":"长阳台地面","x":750,"z":3625,"rot":0,"w":1500,"d":6550,"h":100,"c":"#eee6db","y":0,"finish":"tile","fixed":true,"linked":false,"lock":true},{"id":"a2","k":"floor","name":"次卧地面","x":3125,"z":2075,"rot":0,"w":3250,"d":3150,"h":100,"c":"#ad957c","y":0,"finish":"wood","fixed":true,"linked":false,"lock":true},{"id":"a3","k":"floor","name":"主卧地面","x":3125,"z":5275,"rot":0,"w":3250,"d":3250,"h":100,"c":"#ad957c","y":0,"finish":"wood","fixed":true,"linked":false,"lock":true},{"id":"a4","k":"floor","name":"主卧凹位地面","x":5600,"z":5850,"rot":0,"w":1700,"d":2100,"h":100,"c":"#ad957c","y":0,"finish":"wood","fixed":true,"linked":false,"lock":true},{"id":"a5","k":"floor","name":"过厅地面","x":5600,"z":3650,"rot":0,"w":1700,"d":2300,"h":100,"c":"#eee6db","y":0,"finish":"tile","fixed":true,"linked":false,"lock":true},{"id":"a6","k":"floor","name":"客餐厅地面","x":9425,"z":2400,"rot":0,"w":5950,"d":4800,"h":100,"c":"#eee6db","y":0,"finish":"tile","fixed":true,"linked":false,"lock":true},{"id":"a7","k":"floor","name":"入户地面","x":10325,"z":5850,"rot":0,"w":1750,"d":2100,"h":100,"c":"#eee6db","y":0,"finish":"tile","fixed":true,"linked":false,"lock":true},{"id":"a8","k":"floor","name":"卫浴门口地面","x":8475,"z":5000,"rot":0,"w":1950,"d":400,"h":100,"c":"#eee6db","y":0,"finish":"tile","fixed":true,"linked":false,"lock":true},{"id":"a9","k":"floor","name":"卫浴 1地面","x":7950,"z":6050,"rot":0,"w":3000,"d":1700,"h":100,"c":"#cfbeb0","y":0,"finish":"tile","fixed":true,"linked":false,"lock":true},{"id":"a10","k":"floor","name":"卫浴 1 内侧地面","x":6975,"z":5000,"rot":0,"w":1050,"d":400,"h":100,"c":"#cfbeb0","y":0,"finish":"tile","fixed":true,"linked":false,"lock":true},{"id":"a11","k":"floor","name":"卫浴 2地面","x":5600,"z":1500,"rot":0,"w":1700,"d":2000,"h":100,"c":"#cfbeb0","y":0,"finish":"tile","fixed":true,"linked":false,"lock":true},{"id":"a12","k":"floor","name":"多功能房地面","x":12975,"z":5950,"rot":0,"w":3550,"d":2300,"h":100,"c":"#ad957c","y":0,"finish":"wood","fixed":true,"linked":false,"lock":true},{"id":"a13","k":"floor","name":"多功能房窗边地面","x":13575,"z":4450,"rot":0,"w":2350,"d":700,"h":100,"c":"#ad957c","y":0,"finish":"wood","fixed":true,"linked":false,"lock":true},{"id":"a14","k":"floor","name":"厨房地面","x":13575,"z":2750,"rot":0,"w":2350,"d":2700,"h":100,"c":"#eee6db","y":0,"finish":"tile","fixed":true,"linked":false,"lock":true},{"id":"a15","k":"floor","name":"室外设备区地面","x":13575,"z":700,"rot":0,"w":2350,"d":1400,"h":100,"c":"#b2aaa0","y":0,"finish":"tile","fixed":true,"linked":false,"lock":true},{"id":"a16","k":"rail","name":"阳台栏杆","x":35,"z":3625,"rot":90,"w":6550,"d":70,"h":1120,"c":"#423c36","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true},{"id":"a17","k":"rail","name":"阳台侧栏","x":750,"z":385,"rot":0,"w":1500,"d":70,"h":1120,"c":"#423c36","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true},{"id":"a18","k":"wall","name":"阳台端墙","x":750,"z":6900,"rot":0,"w":1500,"d":200,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"lock":true},{"id":"a19","k":"slide","name":"次卧移门","x":1500,"z":2025,"rot":90,"w":3250,"d":200,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"open":2000,"offset":275,"sill":0,"oh":2200,"lock":true},{"id":"a20","k":"slide","name":"主卧移门","x":1500,"z":5275,"rot":90,"w":3250,"d":200,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"open":2000,"offset":-325,"sill":0,"oh":2200,"lock":true},{"id":"a21","k":"wall","name":"次卧外墙","x":3125,"z":500,"rot":0,"w":3250,"d":200,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"lock":true},{"id":"a22","k":"window","name":"卫浴 2 窗","x":5600,"z":500,"rot":0,"w":1700,"d":200,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"open":800,"offset":-120,"sill":920,"oh":1430,"lock":true},{"id":"a23","k":"wall","name":"外墙转角","x":6450,"z":200,"rot":90,"w":600,"d":200,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"lock":true},{"id":"a24","k":"window","name":"客厅大窗","x":9425,"z":0,"rot":0,"w":5950,"d":200,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"open":5660,"offset":-35,"sill":480,"oh":1930,"lock":true},{"id":"a25","k":"window","name":"窗台侧窗","x":12400,"z":650,"rot":90,"w":1500,"d":190,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"open":645,"offset":-202.5,"sill":480,"oh":1930,"lock":true},{"id":"a26","k":"wall","name":"厨房侧墙","x":13625,"z":1400,"rot":0,"w":2450,"d":200,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"lock":true},{"id":"a27","k":"window","name":"厨房窗","x":14750,"z":2750,"rot":90,"w":2700,"d":200,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"open":1485,"offset":82.5,"sill":945,"oh":1400,"lock":true},{"id":"a28","k":"window","name":"多功能房窗","x":14750,"z":5650,"rot":90,"w":3100,"d":200,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"open":1950,"offset":-225,"sill":520,"oh":1820,"lock":true},{"id":"a29","k":"wall","name":"多功能房外墙","x":12937.5,"z":7100,"rot":0,"w":3625,"d":200,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"lock":true},{"id":"a30","k":"door","name":"入户门","x":10325,"z":6900,"rot":0,"w":1750,"d":200,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"open":1000,"offset":175,"sill":0,"oh":2280,"lock":true},{"id":"a31","k":"window","name":"卫浴 1 窗","x":7950,"z":6900,"rot":0,"w":3000,"d":200,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"open":700,"offset":-100,"sill":900,"oh":1450,"lock":true},{"id":"a32","k":"wall","name":"主卧外墙","x":3975,"z":6900,"rot":0,"w":4950,"d":200,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"lock":true},{"id":"a33","k":"wall","name":"卧室隔墙","x":3125,"z":3650,"rot":0,"w":3250,"d":100,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"lock":true},{"id":"a34","k":"door","name":"次卧门洞","x":4750,"z":2075,"rot":90,"w":3150,"d":100,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"open":840,"offset":965,"sill":0,"oh":2200,"lock":true,"noLeaf":true,"noFrame":true},{"id":"a35","k":"door","name":"主卧门洞","x":4750,"z":4225,"rot":90,"w":1150,"d":100,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"open":840,"offset":-5,"sill":0,"oh":2200,"lock":true,"noLeaf":true,"noFrame":true},{"id":"a36","k":"wall","name":"卫浴 2 隔墙","x":6450,"z":1500,"rot":90,"w":2000,"d":150,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"lock":true,"skins":{"wet":{"tex":"plain","tint":"#ffffff","width":800,"depth":400,"rough":0.3,"angle":0,"bump":0.1},"paper":{"tex":"plain","tint":"#ffffff","width":600,"depth":1100,"rough":0.85,"angle":0,"bump":0.3},"stone":{"tex":"plain","tint":"#ffffff","width":2000,"depth":2800,"rough":0.25,"angle":0,"bump":0.1}}},{"id":"a37","k":"door","name":"卫浴 2 门洞","x":5600,"z":2500,"rot":0,"w":1700,"d":100,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"open":740,"offset":-370,"sill":0,"oh":2200,"lock":true,"passes":[{"at":425,"w":400,"h":500,"trim":false}],"noLeaf":true,"noFrame":true},{"id":"a38","k":"wall","name":"过厅隔墙","x":6150,"z":4800,"rot":0,"w":2800,"d":100,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"lock":true},{"id":"a39","k":"wall","name":"原主卫门封板墙","x":6450,"z":5850,"rot":90,"w":2100,"d":100,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"lock":true},{"id":"a40","k":"wall","name":"卫浴 1 转角","x":7500,"z":5000,"rot":90,"w":400,"d":100,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"lock":true},{"id":"a41","k":"door","name":"卫浴 1 新门洞","x":8450,"z":5200,"rot":0,"w":2000,"d":100,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"open":850,"offset":-525,"sill":0,"oh":2200,"lock":true},{"id":"a42","k":"wall","name":"入户配电箱墙","x":9450,"z":6050,"rot":90,"w":1700,"d":150,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"lock":true},{"id":"a43","k":"slide","name":"厨房玻璃移门","x":12400,"z":2750,"rot":90,"w":2700,"d":150,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"open":2400,"offset":-10,"sill":0,"oh":2200,"lock":true},{"id":"a44","k":"wall","name":"厨房隔墙","x":13575,"z":4100,"rot":0,"w":2350,"d":200,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"lock":true},{"id":"a45","k":"wall","name":"多功能房转角","x":12400,"z":4440,"rot":90,"w":700,"d":150,"h":2800,"c":"#efe4d8","y":0,"finish":"plain","fixed":true,"linked":true,"lock":true},{"id":"a48","k":"step","name":"飘窗台","x":9425,"z":450,"rot":0,"w":5800,"d":690,"h":470,"c":"#ede0d0","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true},{"id":"a49","k":"frame","name":"悬浮飞屋 · 窗侧平台","x":13230,"z":6180,"rot":0,"w":2760,"d":1640,"h":2800,"c":"#9e9e97","y":0,"finish":"plain","fixed":true,"linked":false,"site":true,"lock":true,"rig":"fly"},{"id":"a50","k":"counter","name":"橱柜台面","x":12790,"z":1795,"rot":0,"w":600,"d":590,"h":870,"c":"#ae967e","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true},{"id":"a51","k":"stove","name":"灶台柜","x":13570,"z":1795,"rot":0,"w":900,"d":590,"h":900,"c":"#ae967e","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true},{"id":"a52","k":"sink","name":"水槽柜","x":14355,"z":2750,"rot":90,"w":2480,"d":590,"h":1220,"c":"#ae967e","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true},{"id":"a53","k":"counter","name":"橱柜台面","x":13450,"z":3705,"rot":180,"w":1200,"d":590,"h":870,"c":"#ae967e","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true},{"id":"a54","k":"basin","name":"洗手台","x":6970,"z":6535,"rot":180,"w":900,"d":510,"h":850,"c":"#ae967e","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true},{"id":"a55","k":"wc","name":"坐便器","x":7830,"z":6450,"rot":180,"w":420,"d":700,"h":750,"c":"#fff9ef","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true},{"id":"a56","k":"shower","name":"淋浴房","x":8885,"z":6025,"rot":90,"w":1530,"d":945,"h":2100,"c":"#423c36","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true},{"id":"a57","k":"shower","name":"淋浴房","x":5585,"z":1040,"rot":0,"w":1550,"d":860,"h":2100,"c":"#423c36","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true},{"id":"a59","k":"wc","name":"卫浴 2 坐便器","x":6040,"z":2010,"rot":90,"w":386,"d":645,"h":690,"c":"#fff9ef","y":0,"finish":"plain","fixed":true,"linked":false},{"id":"a61","k":"frame","name":"悬浮衣帽间 · 左架","x":5550,"z":5075,"rot":0,"w":1700,"d":450,"h":2110,"c":"#9e9e97","y":0,"finish":"plain","fixed":true,"linked":false,"site":true,"lock":true,"rig":"left"},{"id":"a62","k":"frame","name":"悬浮衣帽间 · 右架","x":5550,"z":6575,"rot":0,"w":1700,"d":450,"h":2110,"c":"#9e9e97","y":0,"finish":"plain","fixed":true,"linked":false,"site":true,"lock":true,"rig":"right"},{"id":"a63","k":"frame","name":"悬浮衣帽间 · 端架","x":6175,"z":5825,"rot":0,"w":450,"d":1050,"h":2110,"c":"#9e9e97","y":0,"finish":"plain","fixed":true,"linked":false,"site":true,"lock":true,"rig":"end"},{"id":"a64","k":"frame","name":"设备区 · 圆筒设备","x":13120,"z":620,"rot":0,"w":555,"d":555,"h":1190,"c":"#747d80","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true,"sitePart":"tank"},{"id":"a65","k":"frame","name":"设备区 · 壁挂设备","x":14370,"z":415,"rot":0,"w":480,"d":280,"h":620,"c":"#414b50","y":1060,"finish":"plain","fixed":true,"linked":false,"lock":true,"sitePart":"equipment"},{"id":"a66","k":"frame","name":"飞屋 · 临时木梯","x":11540,"z":6000,"rot":0,"w":490,"d":600,"h":1590,"c":"#a88763","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true,"sitePart":"ladder"},{"id":"a67","k":"frame","name":"客餐厅 · 地面施工保护","x":9410,"z":2675,"rot":0,"w":5500,"d":3850,"h":10,"c":"#a9a49b","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true,"sitePart":"protection"},{"id":"a68","k":"frame","name":"玄关 · 地面施工保护","x":10342,"z":5860,"rot":0,"w":1450,"d":1800,"h":10,"c":"#a9a49b","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true,"sitePart":"protection"},{"id":"a69","k":"frame","name":"过厅 · 地面施工保护","x":5535,"z":3625,"rot":0,"w":1400,"d":1950,"h":10,"c":"#a9a49b","y":0,"finish":"plain","fixed":true,"linked":false,"lock":true,"sitePart":"protection"},{"id":"a70","k":"tv","name":"电视柜","x":6785,"z":2050,"rot":-90,"w":1790,"d":370,"h":1240,"c":"#99684a","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a71","k":"woven","name":"手织地毯","x":8230,"z":2090,"rot":90,"w":2200,"d":1910,"h":12,"c":"#c5b5a1","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a72","k":"cloud","name":"云屿沙发","x":8970,"z":2060,"rot":90,"w":2250,"d":870,"h":820,"c":"#e8decb","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a73","k":"opus","name":"洞石圆几","x":7880,"z":2020,"rot":0,"w":735,"d":735,"h":357,"c":"#f3ede4","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a74","k":"rice","name":"纸月落地灯","x":9225,"z":3515,"rot":0,"w":350,"d":350,"h":1550,"c":"#ffe4b9","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a75","k":"oval","name":"椭圆餐桌","x":10900,"z":2160,"rot":90,"w":1380,"d":780,"h":755,"c":"#dbc0a3","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a76","k":"oakchair","name":"曲木餐椅","x":10365,"z":1800,"rot":-90,"w":445,"d":480,"h":805,"c":"#aa926d","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a77","k":"oakchair","name":"曲木餐椅","x":10365,"z":2520,"rot":-90,"w":445,"d":480,"h":805,"c":"#aa926d","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a78","k":"oakchair","name":"曲木餐椅","x":11435,"z":1800,"rot":90,"w":445,"d":480,"h":805,"c":"#aa926d","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a79","k":"oakchair","name":"曲木餐椅","x":11435,"z":2520,"rot":90,"w":445,"d":480,"h":805,"c":"#aa926d","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a80","k":"bed","name":"双人床","x":2960,"z":5760,"rot":180,"w":1600,"d":2040,"h":1040,"c":"#a7ad9d","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a81","k":"night","name":"床头柜","x":1910,"z":6560,"rot":0,"w":370,"d":390,"h":490,"c":"#935f40","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a82","k":"art","name":"装饰画","x":2960,"z":6762,"rot":180,"w":1190,"d":45,"h":590,"c":"#be8c66","y":1340,"finish":"plain","fixed":false,"linked":false},{"id":"a83","k":"bed","name":"双人床","x":2660,"z":1650,"rot":0,"w":1350,"d":2020,"h":980,"c":"#94a7a8","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a84","k":"night","name":"床头柜","x":3620,"z":880,"rot":0,"w":380,"d":410,"h":490,"c":"#926546","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a85","k":"desk","name":"书桌","x":4400,"z":1470,"rot":90,"w":1350,"d":540,"h":750,"c":"#ae896b","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a86","k":"oakchair","name":"曲木餐椅","x":3920,"z":1590,"rot":-90,"w":445,"d":470,"h":805,"c":"#aa926d","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a87","k":"art","name":"装饰画","x":2660,"z":635,"rot":0,"w":990,"d":40,"h":600,"c":"#939b7d","y":1330,"finish":"plain","fixed":false,"linked":false},{"id":"a88","k":"olive","name":"橄榄树","x":535,"z":1170,"rot":0,"w":650,"d":650,"h":1590,"c":"#667449","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a89","k":"olive","name":"橄榄树","x":11980,"z":1110,"rot":0,"w":650,"d":650,"h":1590,"c":"#667449","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a90","k":"branches","name":"青枝陶瓶","x":7780,"z":1900,"rot":38,"w":277,"d":277,"h":433,"c":"#907655","y":357,"finish":"plain","fixed":false,"linked":false},{"id":"a91","k":"archive","name":"画册与托盘","x":7980,"z":2120,"rot":-11,"w":288,"d":195,"h":110,"c":"#775644","y":357,"finish":"plain","fixed":false,"linked":false},{"id":"a92","k":"drape","name":"褶皱窗帘","x":6860,"z":850,"rot":0,"w":425,"d":100,"h":2440,"c":"#e9dfcd","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a93","k":"drape","name":"褶皱窗帘","x":11965,"z":850,"rot":0,"w":535,"d":110,"h":2440,"c":"#e9dfcd","y":0,"finish":"plain","fixed":false,"linked":false},{"id":"a94","k":"pend","name":"双盏吊灯","x":10900,"z":2160,"rot":90,"w":940,"d":338,"h":985,"c":"#95724c","y":1780,"finish":"plain","fixed":false,"linked":false},{"id":"a95","k":"branches","name":"青枝陶瓶","x":10880,"z":2200,"rot":-20,"w":310,"d":310,"h":504,"c":"#907655","y":755,"finish":"plain","fixed":false,"linked":false},{"id":"a96","k":"deskglow","name":"蘑菇台灯","x":1910,"z":6560,"rot":0,"w":230,"d":230,"h":280,"c":"#d8b17e","y":490,"finish":"plain","fixed":false,"linked":false},{"id":"a97","k":"deskglow","name":"蘑菇台灯","x":3620,"z":880,"rot":0,"w":230,"d":230,"h":280,"c":"#d8b17e","y":490,"finish":"plain","fixed":false,"linked":false}],"frameRev":1,"bare":false,"flyClosed":false,"cameras":[],"progress":false,"golden":false,"sky":"linen","assets":{}}:p||first);d.hq=state.hq??(innerWidth>=800);
+  if(p?.sampleHome){d.decor=true;const f=d.items.find(o=>o.rig==='fly'),e=d.items.find(o=>o.name==='入户地面');if(f)pickLoft(f,'owner');if(e)e.foyer=true}
   return d
  }
  function adopt(remote,reset=true){
@@ -6965,6 +7186,8 @@ const family=(()=>{
   if(!same(prev.cameras,next.cameras))add('调整收藏机位');
   if(prev.flyClosed!==next.flyClosed)add(next.flyClosed?'合上飞屋上翻窗':'打开飞屋上翻窗');
   if(prev.flyBed!==next.flyBed)add(next.flyBed?'铺上飞屋床品':'收起飞屋床品');
+ if(prev.items.find(o=>o.rig==='fly')?.loftStyle!==next.items.find(o=>o.rig==='fly')?.loftStyle)add('调整飞屋搭配');
+ if(prev.items.find(o=>o.name==='入户地面')?.foyer!==next.items.find(o=>o.name==='入户地面')?.foyer)add('调整玄关木作');
   for(const [id,n] of b){
    const o=a.get(id);
    if(!o){add('新增'+n.name);continue}
@@ -7092,7 +7315,7 @@ const family=(()=>{
    adopt(start,false);
    if(draft?.plan){state=convert(draft.plan);toast('已恢复本机草稿，保存版本后家人可见')}
   }catch{
-   online=false;adopt({v:1,plan:null,at:''},false);
+   online=false;adopt({v:1,plan:{sampleHome:true},at:''},false);
    if(draft?.plan){try{state=convert(draft.plan);if(Number.isSafeInteger(draft.rev)&&draft.rev>1){rev=draft.rev;unknownBase=true}}catch{}}
   }
   boot=true;capture();setInterval(poll,6500);
