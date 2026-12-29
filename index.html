@@ -3941,7 +3941,7 @@ function flySteps(o){
  const width=550,run=o.d-740;
  return {width,run,tread:run/5,rise:(o.h*.41+25)/6,foot:-o.d/2+270,edge:-o.w/2}
 }
-function build(o,cut=false,cutBare=state.bare,closed=state.flyClosed,progress=state.progress){
+function build(o,cut=false,cutBare=state.bare,closed=state.flyClosed,progress=state.progress,showBed=state.flyBed&&state.decor){
  if(progress)cutBare=true;
  const g=new T.Group();g.name=o.name+' · '+o.id;g.userData.id=o.id;
  const {k,w,d,h,c}=o;g.position.set(o.x,o.y,o.z);g.rotation.y=-o.rot*Math.PI/180;
@@ -3979,11 +3979,11 @@ function build(o,cut=false,cutBare=state.bare,closed=state.flyClosed,progress=st
    }
    for(let i=1;i<=5;i++)box(0,i*(h/6),-d*.30+i*37,w-72,29,86,'#b29272',2)
   }
- }else if(o.rig&&!cutBare){
+ }else if(o.rig&&(!cutBare||progress&&o.rig==="fly")){
  const W=w/2,D=d/2,brass='#876541',shadow='#483930',bone='#eee4d5';
  function board(slot,x,y,z,a,b,e,r=1.5){
-  const m=box(x,y,z,a,b,e,bone,r);
-  if(m)m.userData.board=slot;
+  const m=box(x,y,z,a,b,e,progress?"#dfd8ca":bone,r);
+  if(m&&!progress)m.userData.board=slot;
   return m
  }
  function strip(x,y,z,a,b,e){
@@ -4000,112 +4000,199 @@ function build(o,cut=false,cutBare=state.bare,closed=state.flyClosed,progress=st
     const g=new T.ExtrudeGeometry(p,{depth:t-4,bevelEnabled:true,bevelSegments:3,bevelSize:2,bevelThickness:2,curveSegments:12});
     g.rotateX(-Math.PI/2);return g
    });
-   const m=piece(geo,0,y+2,0,1,1,1,bone,1);m.userData.board=slot
+   const m=piece(geo,0,y+2,0,1,1,1,progress?"#ded5c6":bone,1);if(!progress)m.userData.board=slot
   }
-  deck(level-77,62,3,'flyBase');deck(level-15,9,10,'flyTrim');deck(level-6,31,3,'flyBase');
+  deck(level-70,95,1,'flyBase');
   const panel=(...a)=>board('flyTrim',...a),oak=(...a)=>board('flyBase',...a);
   const {width,run,tread,rise,foot,edge}=flySteps(o);
-  for(let i=0;i<6;i++){
+  if(!progress)for(let i=0;i<6;i++){
    const length=i===5?470:tread,top=(i+1)*rise,cz=foot+i*tread+length/2;
    panel(edge-width/2,0,cz+5,width-12,top-29,length-10);
    oak(edge-width/2,top-29,cz,width,29,length,4);
    strip(edge-width/2,top-39,cz-length/2+9,width-58,6,4)
   }
-  if(!cut){
-   const hinge=h-340,base=level+25,span=end-start-63,H=hinge-base-337;box(mid,base,side,span-2,331,9,'#a4c4c9',0,.18);
-   for(const x of [start,end])oak(x,base,side,60,h-base,60,5);
-   oak(mid,hinge+4,side,span+8,h-hinge-4,62,4);
-   strip(mid,hinge+12,side-32,span-35,6,6);
-   const angle=closed?0:1.36,co=Math.cos(angle),si=Math.sin(angle);
-   // The entire glazed sash pivots around its top edge, parallel to the bed.
-   function sash(x,l,a,b,depth,glass=false){
-    const y=hinge-l*co,z=side+l*si;
-    const part=glass?box(x,y-b/2,z,a,b,depth,'#a4c4c9',0,.24):panel(x,y-b/2,z,a,b,depth,3);
-    part.rotation.x=-angle
-   }
-   for(const x of [start+57,end-57])sash(x,H/2,46,H,40);
-   for(const l of [23,H-23])sash(mid,l,span-94,46,40);
-   sash(mid,H/2,span-94,H-92,9,true);
-   const grip=box(mid,hinge-(H-23)*co-39*si-7,side+(H-23)*si-39*co,235,14,20,brass,5);
-   grip.rotation.x=-angle;
-   for(const x of [start+33,end-33]){
-    const p0=hinge-515,p1=hinge-750*co,dz=750*si;
-    const arm=box(x,(p0+p1)/2-8,side+dz/2,15,16,Math.hypot(dz,p1-p0),brass,4);
-    arm.rotation.x=-Math.atan2(p1-p0,dz)
-   }
-   panel(end,base,side+388,46,h-base,724);
-   for(let j=0;j<15;j++)oak(end-29,base+3,side+64+j*46,18,h-base-33,22,3);
-   oak(0,level+25,D-18,w,445,32);
-   strip(0,level+469,D-18,w-30,6,20);
-
+  const base=level+25,clearance=h-base,post=84,wallZ=-D+44;
+  const x0=-W+226,x1=W-235,dist=x1-x0,center=(x1+x0)/2;
+  const sill=base+clearance*.444,hinge=base+clearance*.818;
+  const plaster='#eee7da',joint='#a59d8f';
+  if(progress){
+   for(const x of [x0,x0+1120])box(x,base+.3,0,2,1,d-7,joint);
+   for(let i=0;i<8;i++)cyl(x0+18,base,120+i*84,4,1,4,joint)
   }
-  const mW=w*.752,mD=d*.78;
-  box(w*.04,level+25,40,mW,108,mD,'#d4c3ad',46);
-  box(w*.04,level+125,40,mW-4,28,mD-4,'#f9f1e5',13);
-  box(-w*.041,level+147,40,mW*.79,78,mD+16,'#e4d8c6',38);
-  box(-w*.241,level+217,40,353,25,mD+21,'#839387',12);
-  for(let i of [-1,1])box(w*.326,level+151,40+i*mD*.234,385,135,mD*.43,'#fbf3e8',65).rotation.z=.12
- }else{
-  const back=o.rig==='end',sg=o.rig==='left'?1:-1;
-  const body=(...a)=>board('closetBody',...a),front=(...a)=>board('closetFace',...a);
-  const low=lower(o),top=h,base=low-365;
-  if(back){
-   body(W-13,base,0,24,(cut?low:top)-base,d);
-   body(0,base,0,w,343,d);
-   for(let i of [-1,1]){
-    front(-W+10,base+10,i*d*.25,22,323,d/2-5);
-    box(-W+1,low-90,i*d*.25,16,10,146,brass,4)
-   }
-   body(0,low-22,0,w,44,d);
-   if(!cut){
-    body(0,top-60,0,w,80,d);
-    const shelfGap=(top-low-90)/3;
-    for(let i=1;i<=2;i++)body(-4,low+shelfGap*i,0,w-10,24,d);
-    for(let i=0;shelfGap>=240&&i<3;i++){
-     const y=low+(i?shelfGap*i+24:22);
-     for(const side of [-1,1]){
-      if((side===1&&i===1)||i===2){
-       box(5,y,side*236,331,196,368,i===2?'#b3a18c':'#a7afa2',9);
-       box(5,y+186,side*236,341,24,378,'#d6c4aa',6);
-       box(-162,y+103,side*236,6,37,100,brass,3);
-       box(-166,y+108,side*236,4,27,87,bone,1)
-      }else for(let j=0;j<3;j++)box(-8,y+j*59,side*236,310,58,340-j*11,[bone,'#b19c87','#788678'][j],26)
+  const top=cut?sill:h;
+  panel(center,base,wallZ,dist,sill-base,86,2);
+  panel(x1+116,base,-D+d*.246,232,top-base,d*.492,2);
+  if(!cut){
+   box(W-14,base,d*.246,26,h-base,d*.508,plaster);
+   box(W-123,h-245,d*.246,215,245,d*.508,plaster,2);
+   for(const x of [x0+post/2,center,x1-post/2])panel(x,sill,wallZ,post,hinge-sill,86,2);
+   panel(center,hinge,wallZ,dist,h-hinge,86);
+   panel(center,h-45,wallZ+132,dist,45,178);
+   if(progress){
+    for(const t of [.34,.68])box(center,base+t*(sill-base),wallZ+43,dist,2,2,joint);
+    for(let j=0;j<12;j++)for(let t of [base+24,sill-22,hinge+24])box(x0+42+j*(dist-84)/11,t,wallZ+44,4,4,2,joint);
+   }else{
+    const span=dist/2-post*1.5-8,H=hinge-sill-8;
+    // The platform is on the +Z side. The outside face of the header carries the hinge.
+    const pivotY=hinge-4,pivotZ=wallZ-43;
+    const maxAngle=Math.min(50*Math.PI/180,Math.asin(Math.min(1,455/Math.max(1,H))));
+    const movers=[],stays=[];
+    for(const dir of [-1,1]){
+     const cx=center+dir*(dist/4-post/4),name=dir<0?'飞屋近侧窗':'飞屋远侧窗';
+     function sash(offset,l,a,b,depth,kind,normal=16){
+      const part=kind==='玻璃'?box(cx+offset,0,0,a,b,depth,'#9ab7be',0,.22):kind==='拉手'?box(cx+offset,0,0,a,b,depth,brass,4):panel(cx+offset,0,0,a,b,depth,3);
+      if(!part)return;
+      part.name=name+kind;
+      movers.push({part,l,normal})
+     }
+     for(const t of [-1,1])sash(t*(span/2-15),H/2,30,H,32,'竖框');
+     sash(0,15,span-60,30,32,'上框');
+     sash(0,H-15,span-60,30,32,'下框');
+     sash(0,H/2,span-60,H-60,7,'玻璃');
+     sash(0,H-16,145,12,15,'拉手',54);
+     for(const t of [-1,1]){
+      sash(62*t,H-16,10,12,18,'拉手',40);
+      const pin=cyl(cx+t*span*.33,pivotY-42,pivotZ,12,84,12,brass);
+      pin.rotation.z=Math.PI/2;pin.name=name+'上铰链';
+      const x=cx+t*(span/2-10),arm=box(x,0,0,11,11,1,brass);
+      const shoe=box(x+t*12,pivotY-H*.76-10,pivotZ+46,29,20,14,brass,2);
+      shoe.name=name+'撑杆底座';arm.name=name+'撑杆';stays.push(arm);
      }
     }
-    strip(-W+48,top-65,0,13,6,d-5)
-   }
-  }else{
-   const len=w-450,x=-225,inner=sg*(D-12);
-   body(0,base,0,w,343,d-22);
-   body(0,low-22,0,w,44,d);
-   for(let i=0;i<3;i++){
-    const xx=x+len*(i-1)/3;
-    for(let j=0;j<2;j++){
-     front(xx,base+8+j*163,inner,len/3-5,158,24);
-     box(xx,base+129+j*163,inner+sg*14,125,9,12,brass,3)
-    }
-   }
-   body(-W+12,base,0,24,343,d);
-   strip(x,base-5,inner-sg*44,len-25,6,10);
-   if(!cut){
-    body(0,low+22,-sg*(D-9),w,top-low-82,18);
-    body(0,top-60,0,w,80,d);
-    body(W-461,low+22,0,22,top-low-82,d);
-    body(-W+10,low+22,0,20,top-low-82,d);
-    strip(x,top-65,inner-sg*33,len-38,6,13);
-    const rod=top-154;
-    box(x,rod,0,len-32,22,23,brass,9);
-    for(let i=0;top-low>=920&&i<6;i++){
-     const xx=-W+155+i*139,col=['#e5d3ba','#a89a88','#718080','#e9e0d0','#b9a188','#636561'][(i+(sg>0?0:2))%6];
-     box(xx,rod-70,0,7,85,7,brass);
-     for(let j of [-1,1])box(xx,rod-110,j*86,21,17,183,'#855d3e',6).rotation.x=j*.29;
-     const length=550+(i%3)*52;
-     box(xx,rod-99-length,0,69,length,335,col,32);
-     for(let j of [-1,1])box(xx,rod-535,j*165,67,424,68,col,28).rotation.x=-j*.083;
-     box(xx,rod-112,0,73,57,122,col,22)
-    }
+    g.poseFly=fraction=>{
+     g.flyFraction=fraction;
+     const angle=fraction*maxAngle,co=Math.cos(angle),si=Math.sin(angle);
+     for(const {part,l,normal} of movers){
+      part.position.y=pivotY-l*co-normal*si;
+      part.position.z=pivotZ-l*si+normal*co;
+      part.rotation.x=angle
+     }
+     const y0=pivotY-H*.76,z0=pivotZ+46;
+     const y1=pivotY-H*.49*co-32*si,z1=pivotZ-H*.49*si+32*co;
+     for(const arm of stays){
+      arm.scale.z=Math.hypot(y1-y0,z1-z0);
+      arm.position.y=(y0+y1)/2;arm.position.z=(z0+z1)/2;
+      arm.rotation.x=-Math.atan2(y1-y0,z1-z0)
+     }
+    };
+    g.poseFly(closed?0:1);
    }
   }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+if(!progress&&showBed){const mW=w*.69,mD=d*.75;
+  box(0,level+25,40,mW,108,mD,'#d4c3ad',46);
+  box(0,level+125,40,mW-4,28,mD-4,'#f9f1e5',13);
+  box(-w*.041,level+147,40,mW*.79,78,mD+16,'#e4d8c6',38);
+  box(-w*.241,level+217,40,353,25,mD+21,'#839387',12);
+  for(let i of [-1,1])box(w*.26,level+151,40+i*mD*.234,385,135,mD*.43,'#fbf3e8',65).rotation.z=.12
+  }
+ }else{
+  const back=o.rig==='end',sg=o.rig==='left'?1:-1;
+  for(const level of cut?[lower(o)]:[lower(o),h]){
+   const u=level-32;
+   if(back){
+    board('closetBody',0,u,0,w,54,d,2);
+    board('closetFace',-W-4,u-1,0,8,56,d,1.5);
+   }else{
+    board('closetBody',0,u,0,w,54,d,2);
+    board('closetFace',-W-4,u-1,0,8,56,d,1.5);
+    board('closetFace',-225,u-1,sg*(D+4),w-450,56,8,1.5);
+    const depth=d-8,drop=Math.min(410,d*.86,u-5);
+    const geo=cached(['closet-gusset',depth,drop].join(),()=>{
+     const shape=new T.Shape();shape.moveTo(0,0);shape.lineTo(depth,0);shape.lineTo(0,-drop);shape.closePath();
+     const g=new T.ExtrudeGeometry(shape,{depth:17,bevelEnabled:true,bevelSize:1,bevelThickness:1,bevelSegments:2});g.translate(0,0,-8.5);return g
+    });
+    const m=piece(geo,-W+12,u-1,-sg*(D-4),1,1,1,bone);
+    m.rotation.y=-sg*Math.PI/2;m.userData.board='closetFace';
+   }
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  }
  }else if(o.rig){
  const key='brushed-'+c;
@@ -4127,25 +4214,25 @@ function build(o,cut=false,cutBare=state.bare,closed=state.flyClosed,progress=st
   const top=cut?level+165:h;
   for(const x of [start,mid,end])bar(x,level,side,42,top-level,42);
   for(const z of [side+355,side+710])bar(end,level,z,42,top-level,42);
-  if(progress){
-   const substrate=cached('现场飞屋圆角基层'+w+'x'+d,()=>{
-    const a=w/2,b=d/2,r=Math.min(83,a*.3,b*.3),p=new T.Shape();
-    p.moveTo(-a,-b);p.lineTo(a,-b);p.lineTo(a,b);p.lineTo(-a+r,b);
-    p.absarc(-a+r,b-r,r,Math.PI/2,Math.PI,false);p.closePath();
-    const mesh=new T.ExtrudeGeometry(p,{depth:24,bevelEnabled:false,curveSegments:12});mesh.rotateX(-Math.PI/2);return mesh
-   });
-   piece(substrate,0,level,0,1,1,1,'#c2baae');
-   for(const x of [-w*.17,w*.17])box(x,level+24,0,3,1,d-16,'#877f74');
-   if(!cut){
-    for(const x of [start,end])box(x,level+24,side,82,h-level-24,82,'#c5beb2',3);
-    box(end,level+24,side+355,58,h-level-24,690,'#bab4a8')
-   }
-  }
-  if(!cut&&!progress){
-   for(const f of [.32,.64,.975])bar(mid,level+(h-level)*f-20,side,end-start,40,36);
-   bar(end,h-42,side+355,42,42,710);
-   for(const off of [177.5,532.5])box(end,h*.41+10,side+off,13,h*.59-55,312,'#456f60');
-  }
+  if(!cut){for(const f of [.42,.82])bar(mid,level+(h-level)*f-20,side,end-start,40,36);bar(end,h-42,side+355,42,42,710)}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  }else{
   const back=o.rig==='end',sg=o.rig==='left'?1:-1;
   for(const level of [lower(o),h]){
@@ -4367,7 +4454,7 @@ function cornice(h,roof){
  part(geom,x,y,z,c,light).rotation.x=-Math.PI/2
  }
  if(roof)block(7350,h+30,3510,15200,60,7500,white);
- for(const [x,z,w,d,r] of [[9425,2400,5950,4800,412],[3125,5275,3250,3250,330],[3125,2075,3250,3150,230],[13575,5600,2350,3000,32]]){
+ for(const [x,z,w,d,r] of [[9425,2400,5950,4800,412],[3125,5275,3250,3250,330],[3125,2075,3250,3150,230]]){
  ring(x,z,w,d,298,r,h-285,92,'#f7ecdf');
  ring(x,z,w,d,290,r,h-193,72,'#ffedcf',true);
  ring(x,z,w,d,250,r,h-121,120,'#fff8f1');
@@ -4381,7 +4468,14 @@ function cornice(h,roof){
  part(cached('bulb',()=>new T.SphereGeometry(46,24,16)),x+u,h-57,z,'#fff9e6',true)}
  }}
  if(roof){
- for(const [x,z,w,d] of [[5610,5825,1700,2020],[5550,1500,1700,2000],[7960,6050,3000,1700],[10300,5850,1700,2100],[752,5825,1490,2160]]){
+ block(5590,h-130,5825,1610,260,1950,white);
+ block(5010,h-234,5825,560,280,1220,white);
+ block(4724,h-297,5825,20,126,1140,'#f2eadf');
+ block(4711,h-297,5825,8,105,1080,'#534e46');
+ for(let i=0;i<8;i++)block(4702,h-343+i*13,5825,14,5,1083,'#ddd3c3');
+ for(let j=-3;j<=3;j++)block(4706,h-297,5825+j*158,6,104,4,'#eee4d2');
+ part(cached('closetSpot',()=>new T.CylinderGeometry(47,47,7,28)),5490,h-263,5825,'#fff8dd',true);
+ for(const [x,z,w,d] of [[5550,1500,1700,2000],[7960,6050,3000,1700],[10300,5850,1700,2100],[752,5825,1490,2160]]){
  block(x,h-141,z,w,282,d,'#f8eddf');
  block(x,h-285,z,220,8,220,'#fff8e4',true);
  for(let i=0;i<16;i++)block(x,h-284,z+415+i*11,660,5,4,'#887869')
@@ -4462,7 +4556,7 @@ function furniture(k,w,d,h,c,B,C,O,piece,g){
 function visible(o,s){return o.sitePart?s.progress===true:!(o.site&&!s.site)&&!(!o.fixed&&(!s.decor||s.progress))}
 function fullModel(s){
  const root=new T.Group();root.name='住宅 · 毫米换算为米';root.scale.setScalar(.001);
- for(const o of s.items)if(visible(o,s))root.add(build(o,false,s.bare,s.flyClosed,s.progress));root.add(cornice(s.height,false));return root
+ for(const o of s.items)if(visible(o,s))root.add(build(o,false,s.bare,s.flyClosed,s.progress,s.flyBed&&s.decor));root.add(cornice(s.height,false));return root
 }
 async function glb(s){const root=fullModel(s);await Promise.all(ready);root.updateMatrixWorld(true);return new GLTFExporter().parseAsync(root,{binary:true,trs:true})}
 
@@ -4898,16 +4992,16 @@ function readProject(data){
  if(!allGood(o))throw Error('门洞尺寸或位置无效')
 }
 out.items.push(o)}
- if(data.frameRev===1)out.frameRev=1;out.bare=data.bare===true;out.flyClosed=data.flyClosed===true;
+ if(data.frameRev===1)out.frameRev=1;out.flyBed=!!data.flyBed;out.bare=data.bare===true;out.flyClosed=data.flyClosed===true;
  out.cameras=safeCameras(data);out.progress=data.progress!==false;out.golden=!!data.golden;out.hq=data.hq!==false;out.sky=String(data.sky||'');
  return addProgressParts(syncFrames(out))
 }
 const finishTypes={
  fabric:['沙发、座椅与布艺','Fabric019',610,610,.95],timber:['家具木作与几面','Wood049',1200,1200,.55],
- flyBase:['飞屋 · 平台与框架','ash',780,2000,.42],
- flyTrim:['飞屋 · 上翻窗框与楼梯立板','plain',800,1800,.52],
- closetBody:['衣帽间 · 架体与背板','ash',760,2150,.42],
- closetFace:['衣帽间 · 抽屉面板','plain',800,1200,.49],
+ flyBase:['飞屋 · 圆角平台与踏步','ash',780,2000,.42],
+ flyTrim:['飞屋 · 围板、双窗与立板','plain',800,1800,.52],
+ closetBody:['衣帽间 · U 形层板','Wood096',1340,1340,.42],
+ closetFace:['衣帽间 · 三角侧撑与封边','Wood096',1340,1340,.49],
  tile:['地砖','tile',900,900,.28],wood:['木地板','wood',1800,195,.58],paper:['墙纸','plain',600,1100,.86],wet:['墙砖','wet',800,400,.31],door:['木门','door',850,2200,.48],stone:['背景墙','stone',2000,2800,.23],top:['台面','tile',1200,600,.27],cab:['柜门','plain',580,750,.48],sill:['飘窗石','tile',1650,700,.3]};
 const assets={},texPool=new Map(),skins=new Map();
 const library={"Wood094":["蜜色橡木","木作",1650,0.62,"./qm/Wood094-4.jpg","./qm/Wood094-5.jpg","./qm/Wood094-6.jpg","./qm/Wood094-7.jpg"],"Wood049":["烟熏白蜡","木作",1600,0.64,"./qm/Wood049-4.jpg","./qm/Wood049-5.jpg","./qm/Wood049-6.jpg","./qm/Wood049-7.jpg"],"Wood051":["炭烧榆木","木作",1800,0.52,"./qm/Wood051-4.jpg","./qm/Wood051-5.jpg","./qm/Wood051-6.jpg","./qm/Wood051-7.jpg"],"Wood077":["深胡桃木","木作",1450,0.64,"./qm/Wood077-4.jpg","./qm/Wood077-5.jpg","./qm/Wood077-6.jpg","./qm/Wood077-7.jpg"],"Wood096":["原色松木","木作",1320,0.64,"./qm/Wood096-4.jpg","./qm/Wood096-5.jpg","./qm/Wood096-6.jpg","./qm/Wood096-7.jpg"],"WoodFloor051":["拼接木板","木作",2860,0.7,"./qm/WoodFloor051-4.jpg","./qm/WoodFloor051-5.jpg","./qm/WoodFloor051-6.jpg","./qm/WoodFloor051-7.jpg"],"Marble021":["雪白金丝","石材",1800,0.44,"./qm/Marble021-4.jpg","./qm/Marble021-5.jpg","./qm/Marble021-6.jpg","./qm/Marble021-7.jpg"],"Travertine001":["流纹洞石","石材",2000,0.53,"./qm/Travertine001-4.jpg","./qm/Travertine001-5.jpg","./qm/Travertine001-6.jpg","./qm/Travertine001-7.jpg"],"Marble016":["墨绿大理石","石材",1450,0.45,"./qm/Marble016-4.jpg","./qm/Marble016-5.jpg","./qm/Marble016-6.jpg","./qm/Marble016-7.jpg"],"Marble006":["黑金石","石材",1850,0.4,"./qm/Marble006-4.jpg","./qm/Marble006-5.jpg","./qm/Marble006-6.jpg","./qm/Marble006-7.jpg"],"Marble012":["银灰云石","石材",1600,0.45,"./qm/Marble012-4.jpg","./qm/Marble012-5.jpg","./qm/Marble012-6.jpg","./qm/Marble012-7.jpg"],"Terrazzo001":["细粒水磨石","石材",1150,0.58,"./qm/Terrazzo001-4.jpg","./qm/Terrazzo001-5.jpg","./qm/Terrazzo001-6.jpg","./qm/Terrazzo001-7.jpg"],"Plaster001":["暖白灰泥","墙砖",1650,0.93,"./qm/Plaster001-4.jpg","./qm/Plaster001-5.jpg","./qm/Plaster001-6.jpg","./qm/Plaster001-7.jpg"],"Plaster004":["水泥灰泥","墙砖",1750,0.87,"./qm/Plaster004-4.jpg","./qm/Plaster004-5.jpg","./qm/Plaster004-6.jpg","./qm/Plaster004-7.jpg"],"Concrete034":["清水混凝土","墙砖",2000,0.89,"./qm/Concrete034-4.jpg","./qm/Concrete034-5.jpg","./qm/Concrete034-6.jpg","./qm/Concrete034-7.jpg"],"Tiles074":["棋盘砖","墙砖",1200,0.53,"./qm/Tiles074-4.jpg","./qm/Tiles074-5.jpg","./qm/Tiles074-6.jpg","./qm/Tiles074-7.jpg"],"Tiles082":["绿石折线砖","墙砖",900,0.53,"./qm/Tiles082-4.jpg","./qm/Tiles082-5.jpg","./qm/Tiles082-6.jpg","./qm/Tiles082-7.jpg"],"Tiles107":["白釉方砖","墙砖",800,0.46,"./qm/Tiles107-4.jpg","./qm/Tiles107-5.jpg","./qm/Tiles107-6.jpg","./qm/Tiles107-7.jpg"],"Fabric019":["米白棉麻","织物",480,0.97,"./qm/Fabric019-4.jpg","./qm/Fabric019-5.jpg","./qm/Fabric019-6.jpg","./qm/Fabric019-7.jpg"],"Fabric001":["雾灰细织","织物",510,0.98,"./qm/Fabric001-4.jpg","./qm/Fabric001-5.jpg","./qm/Fabric001-6.jpg","./qm/Fabric001-7.jpg"],"Fabric023":["深海绒布","织物",640,0.95,"./qm/Fabric023-4.jpg","./qm/Fabric023-5.jpg","./qm/Fabric023-6.jpg","./qm/Fabric023-7.jpg"],"Fabric041":["赤褐提花","织物",470,0.96,"./qm/Fabric041-4.jpg","./qm/Fabric041-5.jpg","./qm/Fabric041-6.jpg","./qm/Fabric041-7.jpg"],"Fabric007":["菱格靛蓝","织物",620,0.94,"./qm/Fabric007-4.jpg","./qm/Fabric007-5.jpg","./qm/Fabric007-6.jpg","./qm/Fabric007-7.jpg"],"Carpet008":["黄麻方格","织物",1120,0.99,"./qm/Carpet008-4.jpg","./qm/Carpet008-5.jpg","./qm/Carpet008-6.jpg","./qm/Carpet008-7.jpg"],"Leather004":["焦糖皮革","皮革",820,0.76,"./qm/Leather004-4.jpg","./qm/Leather004-5.jpg","./qm/Leather004-6.jpg","./qm/Leather004-7.jpg"],"Leather001":["咖啡皮革","皮革",890,0.75,"./qm/Leather001-4.jpg","./qm/Leather001-5.jpg","./qm/Leather001-6.jpg","./qm/Leather001-7.jpg"]};
@@ -5103,7 +5197,7 @@ function eligible(o,k){
 let slotId='fabric',scopeId='*',draft;
 function defaultSkin(k){
  const [,tex,width,depth,rough]=finishTypes[k];
- return {tex,width,depth,rough,tint:k==='flyTrim'?'#c0c9b9':k==='closetFace'?'#eee1cf':k==='paper'?'#efe4d8':k==='cab'?'#ae967e':'#ffffff',angle:0,bump:k==='paper'?.3:.12}
+ return {tex,width,depth,rough,tint:k==='flyTrim'?'#f2e9de':k==='closetFace'?'#ffefda':k==='paper'?'#efe4d8':k==='cab'?'#ae967e':'#ffffff',angle:0,bump:k==='paper'?.3:.12}
 }
 function chooseTargets(){return state.items.filter(o=>eligible(o,slotId)&&(scopeId==='*'||scopeId===o.id))}
 function showSkin(){
@@ -5133,7 +5227,7 @@ function openSkin(){
  if(plan&&renderer)mode(false);$('mstatus').textContent='选择纹理后点「应用材质」。选「全部」可用现场取样或自定义图片。';
  const o=selectedObj();
  if(walkMode.active&&['3','10'].includes($('wRoom').value)){slotId=$('wRoom').value==='3'?'flyBase':'closetBody';scopeId='*'}
- else if(inside&&[1,2,8].includes(spot)){slotId=spot===2?'closetBody':'flyBase';scopeId='*'}
+ else if(inside&&[1,2,8,13].includes(spot)){slotId=spot===2?'closetBody':'flyBase';scopeId='*'}
  else if(o){const k=Object.keys(finishTypes).find(k=>eligible(o,k));if(k){slotId=k;scopeId=o.id}}
  $('studio').showModal();showSkin()
 }
@@ -5209,8 +5303,8 @@ photos.push(['飞屋','平台基层板 · 00:14',8],['飞屋','钢架外露 · 0
 refs.push(...["./qm/r17.jpg", "./qm/r18.jpg", "./qm/r19.jpg", "./qm/r20.jpg", "./qm/r21.jpg", "./qm/r22.jpg"]);
 const spots=[
  ['客厅 · 飘窗',9420,4520,1370,9420,0,2],
- ['悬浮飞屋 · 通道',12860,4930,1430,13350,7100,1],
- ['主卧 · 悬浮衣帽间',4110,5825,1450,6400,5825,15],
+ ['悬浮飞屋 · 平台内侧',11140,6200,1980,14520,5930,16],
+ ['主卧 · 悬浮衣帽间',3080,5825,1320,6400,5825,15],
  ['次卫 · 干区',5290,4560,1450,5460,1380,8],
  ['卫浴 1 · 淋浴间',6690,5650,1460,9050,6120,4],
  ['阳台 · 立管',731,3280,1480,794,6760,10],
@@ -5220,7 +5314,8 @@ const spots=[
  ['客厅 · 沙发',6850,3550,1220,8640,1670,2],
  ['餐厅 · 餐桌',10000,4530,1360,11000,1850,12],
  ['主卧 · 床侧',4200,4160,1390,2750,6010,7],
- ['次卧 · 书桌',2160,3210,1340,3270,1460,1]
+ ['次卧 · 书桌',2160,3210,1340,3270,1460,1],
+ ['悬浮飞屋 · 窗外侧',14340,4250,1750,13520,5350,14]
 ];
 let inside=false,pic=15,spot=6,yaw=0,tilt=-.06,fov=71,soffit,prevCut=true;
 const eye=new T.PerspectiveCamera(68,1,20,50000);
@@ -5240,7 +5335,7 @@ function enter(n,setPic=true){
  if(!renderer)return;
  swapTarget='';portal=null;if(!inside)prevCut=cut;inside=true;plan=false;cut=false;spot=n;selected='';tab=tab==='design'?'design':'photo';
  const [name,x,z,y,u,v,no]=spots[n];if(setPic)pic=no-1;
- yaw=Math.atan2(u-x,z-v);tilt=[-.045,-.09,-.12,-.12,-.12,-.12,-.113,-.036,-.08,-.085,-.093,-.091,-.10,-.09][n];fov=[61,78,67,78,76,72,64,61,76,62,62,70,68,65][n];
+ yaw=Math.atan2(u-x,z-v);tilt=[-.045,-.09,.035,-.12,-.12,-.12,-.113,-.036,-.08,-.085,-.093,-.091,-.10,.295,-.09][n];fov=[61,78,79,78,76,72,64,61,76,62,62,70,68,86,65][n];if(n===13)fov=Math.min(108,Math.max(85,Math.atan(.97*stage.clientHeight/Math.max(stage.clientWidth,1))*360/Math.PI));
  $('spots').value=n;refresh()
 }
 function backTo(p=false){swapTarget='';
@@ -5272,7 +5367,7 @@ function reflections(){
  m.onBeforeRender=function(...args){const prev=glassGroup.visible;glassGroup.visible=false;try{fn.apply(m,args)}finally{glassGroup.visible=prev}};
  glassGroup.add(m)
  }
- if(walkMode.active||[0,6,7,9,10,13].includes(spot)){
+ if(walkMode.active||[0,6,7,9,10,14].includes(spot)){
  attach(5658,1880,9390,1445,12,0,0,state.day===false?.45:.16,0x85807b);
  attach(5940,4798,9425,3,2400,-Math.PI/2,0,(1-(state.items.find(o=>o.name==='客餐厅地面')?.skins?.tile?.rough??.28))*.15,0xded9d3)
  }
@@ -6093,16 +6188,16 @@ const walkMode=(()=>{
  const flyActions=document.createElement('div');
  flyActions.id='flyActions';flyActions.hidden=true;
  flyActions.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:9%;z-index:18;background:#15352fdf;border-radius:14px;white-space:nowrap;pointer-events:auto;padding:3px 6px';
- flyActions.innerHTML='<button id="flyToggle">合上上翻窗</button><button id="flyAim">面向楼梯</button>';
+ flyActions.innerHTML='<button id="flyToggle">合上双窗</button><button id="flyAim">面向楼梯</button>';
  stage.appendChild(flyActions);
  const flyToggle=$('flyToggle'),flyAim=$('flyAim');
  for(const btn of [flyToggle,flyAim])btn.style.cssText='background:transparent;color:white;border:0;padding:9px 12px;cursor:pointer;font-size:13px';
  flyActions.onpointerdown=e=>e.stopPropagation();
- flyToggle.onclick=()=>{stop();change(()=>state.flyClosed=!state.flyClosed,false)};
+ flyToggle.onclick=()=>{stop();toggleOutward()};
  flyAim.onclick=()=>{
   if(!stair)return;
   stop();
-  if(lift(X,Z)>900){jump([X,Z],Math.PI/2+stair.rot*Math.PI/180,-.42);return}
+  if(lift(X,Z)>900){jump([X,Z],Math.PI/2+stair.rot*Math.PI/180,-.14);return}
   const u=stair.edge-stair.width/2,v=stair.foot-427;
   jump(nearest(stair.x+u*stair.c-v*stair.s,stair.z+u*stair.s+v*stair.c,450,3),Math.PI+stair.rot*Math.PI/180,-.64)
  };
@@ -6172,9 +6267,12 @@ const walkMode=(()=>{
    if(o.sitePart==='protection')continue;
    if(o.rig==='fly'&&!state.bare&&!state.progress){
     const f=flySteps(o);stair={...rect(o,0,0,w,d),...f};
-    // Walkable landing beside the foot of the bed.
-    add(230,0,w-460,d,'fixed');
-    add(f.edge+230,-d/2+(f.run+230)/2,460,f.run+230,'fixed');
+    add(0,-d/2+38,w,76,'fixed');
+    add(w/2-116,-d/4,232,d/2,'fixed');
+    add(f.edge+24,-d/2+(f.run+248)/2,48,f.run+248,'fixed');
+    if(state.flyBed&&state.decor)add(0,40,w*.69,d*.75,'fixed');
+
+
     continue
    }
    if(o.y>height+30||h+o.y<85||['rug','woven','pend','bol','archive','branches','deskglow','drape'].includes(k))continue;
@@ -6235,8 +6333,8 @@ const walkMode=(()=>{
   miniArrow.setAttribute('transform','translate('+X+' '+Z+') rotate('+yaw*180/Math.PI+')');
   const up=lift(X,Z),eyeline=height+up*Math.min(1,Math.max(0,(state.height-635-height)/1173));
   flyActions.hidden=!(zone===3&&stair);
-  flyToggle.textContent=state.flyClosed?'打开上翻窗':'合上上翻窗';
-  flyAim.textContent=up>900?'面向床铺':'面向楼梯';
+  flyToggle.textContent=state.flyClosed?'向外翻开双窗':'合上双窗';
+  flyAim.textContent=up>900?'面向平台':'面向楼梯';
   movePanels();eye.position.set(X,eyeline,Z);eye.lookAt(X+1000*Math.cos(tilt)*Math.sin(yaw),eyeline+1000*Math.sin(tilt),Z-1000*Math.cos(tilt)*Math.cos(yaw));
   $('turnDegrees').textContent=((Math.round(yaw*180/Math.PI)%360+360)%360)+'°';
   eye.aspect=stage.clientWidth/Math.max(1,stage.clientHeight);eye.fov=fov;eye.updateProjectionMatrix();eye.updateMatrixWorld();
@@ -6397,7 +6495,7 @@ const walkMode=(()=>{
 const progressButton=document.createElement('button');
 progressButton.type='button';progressButton.id='progressMode';
 $('materialOpen').after(progressButton);
-progressButton.onclick=()=>change(()=>{state.progress=!state.progress;state.site=true},false);
+progressButton.onclick=()=>change(()=>{state.progress=!state.progress;state.site=true});
 function view(){updateStudio();
  progressButton.textContent=state.progress?'现场 › 看完工':'完工 › 看现场';
  progressButton.title=state.progress?'当前为施工进度模型':'当前为原有完工设想';
@@ -6438,9 +6536,9 @@ function paintMap(){
      for(let i=0;i<6;i++)svg+=piece(x-width,foot+i*tread,width,i===5?470:tread,tone,'#634d39');
      svg+='<path d="M'+(x-width/2)+' '+(foot+92)+'v930m-85 -125l85 125 85 -125" fill="none" stroke="#fff" stroke-width="26"/>';
     }
-    if(fly)svg+=piece(x+455,y+176,w-690,d-315,'#f0e6d9','#baa990',85)+piece(x+580,y+176,360,d-315,'#94a394');
+    if(fly&&state.flyBed&&state.decor)svg+=piece(x+455,y+176,w-690,d-315,'#f0e6d9','#baa990',85)+piece(x+580,y+176,360,d-315,'#94a394');
   }else for(let i=1;i<n;i++)svg+=end?piece(x,y+d*i/n,w,18,'#ac967e'):piece(x+w*i/n,y,18,d,'#95a49e');
-  if(fly){if(!state.bare&&!state.progress)svg+=label(75,y+120,'上翻窗',116);svg+=piece(x+235,y,w-235,42,state.bare?'#326c60':'#876541')+piece(-670,-160,1340,320,'#d4e9e2','#d4e9e2')+label(0,0,'悬浮飞屋',205)}
+  if(fly){svg+=piece(w/2-230,y,230,d/2,'#ac9984')+piece(x+235,y,w-465,86,'#a8bfc0');for(const a of [x+235,0,w/2-310])svg+=piece(a,y,78,100,'#685846');if(!state.bare&&!state.progress)svg+=label(75,y+120,'双扇外翻窗',116);svg+=piece(x+235,y,w-235,42,state.bare?'#326c60':'#876541')+piece(-670,-160,1340,320,'#d4e9e2','#d4e9e2')+label(0,0,'悬浮飞屋',205)}
   if(o.rig==='left')svg+=label(-200,d/2+525,'悬浮衣帽间',176)
  }
  else if(o.sitePart==='tank'){svg+='<circle r="'+w/2+'" fill="#899596" stroke="#426267" stroke-width="20"/>';}
@@ -6638,7 +6736,7 @@ function modal(title,html,actions){
 function confirmAction(title,txt,fn){modal(title,'<p>'+txt+'</p>',[['确定',fn]])}
 function switchTo(s,title){if(inside)backTo(false);change(()=>{state=clone(s);state.title=title;selected='';tab='lib'});center()}
 $('plans').onclick=()=>confirmAction('恢复全案初始布置？','将清除当前软装和自定义改动，恢复全案初始布置。可撤销，建议先点「保存版本」。',()=>{switchTo(empty,empty.title);tab='photo';sidebar()});
-$('help').onclick=()=>modal('使用帮助','<p>自由行走选择悬浮飞屋，点「面向楼梯」后按 W 上楼，按 S 退下。可切换上翻窗开合。用 WASD 或右下摇杆移动，拖动环看，滚轮变焦，双击地面直行。左下小地图点击定位，左上菜单切换房间，设置可调视线高度及速度。Esc 返回编辑。环看与行走都可点书签收藏机位，在「设计」中重访。点选家具可在属性中原位换款，点相机图标导出画面。</p><p>在平面布置中拖动家具，或在 3D 视图拖动空白处环绕。右键拖动平移，滚轮缩放。点击「低墙」切换全高。</p><p>素材库点击添加，属性面板输入尺寸。「实拍」页可查看原照，点击缩略图进入对应区域环看。顶部「开门洞」可在平面上选墙、输入尺寸，确认后会同步模型和行走。仅供方案预演。全屋默认保护硬装，关闭保护后可编辑墙体及地面。选墙可切换为带门洞或窗的墙体。低墙视图隐藏高位挂画。R 旋转，方向键微调，Delete 删除，Ctrl+Z 撤销。物件允许重叠，可用离地高度将饰品放到桌面。</p><p>「全屋」调整层高、墙色和钢架。草稿保存在本机。「保存版本」或 Ctrl + S 会更新全家的共享方案，点击顶栏版本号可恢复旧版。用「导出」下载 JSON 备份。「打开方案」只加载本机草稿，仍需保存版本才能共享。</p><p>GLB 导出可见物件的完整高度。可导出 JSON 作为本机备份。原图轴距已校准，拆改净距与各项高度为估算。</p>',[]);
+$('help').onclick=()=>modal('使用帮助','<p>自由行走选择悬浮飞屋，点「面向楼梯」后按 W 上楼，按 S 退下。两扇窗均为顶部铰接，向平台外上翻，可在设计页切到窗外侧查看。用 WASD 或右下摇杆移动，拖动环看，滚轮变焦，双击地面直行。左下小地图点击定位，左上菜单切换房间，设置可调视线高度及速度。Esc 返回编辑。环看与行走都可点书签收藏机位，在「设计」中重访。点选家具可在属性中原位换款，点相机图标导出画面。</p><p>在平面布置中拖动家具，或在 3D 视图拖动空白处环绕。右键拖动平移，滚轮缩放。点击「低墙」切换全高。</p><p>素材库点击添加，属性面板输入尺寸。「实拍」页可查看原照，点击缩略图进入对应区域环看。顶部「开门洞」可在平面上选墙、输入尺寸，确认后会同步模型和行走。仅供方案预演。全屋默认保护硬装，关闭保护后可编辑墙体及地面。选墙可切换为带门洞或窗的墙体。低墙视图隐藏高位挂画。R 旋转，方向键微调，Delete 删除，Ctrl+Z 撤销。物件允许重叠，可用离地高度将饰品放到桌面。</p><p>「全屋」调整层高、墙色和钢架。草稿保存在本机。「保存版本」或 Ctrl + S 会更新全家的共享方案，点击顶栏版本号可恢复旧版。用「导出」下载 JSON 备份。「打开方案」只加载本机草稿，仍需保存版本才能共享。</p><p>GLB 导出可见物件的完整高度。可导出 JSON 作为本机备份。原图轴距已校准，拆改净距与各项高度为估算。</p>',[]);
 function download(data,name){const link=document.createElement('a'),url=URL.createObjectURL(data);link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 function title(){return state.title.replace(/[<>:"/\\|?*]/g,'_')}
 function save(){download(new Blob([JSON.stringify(serial(state),null,2)],{type:'application/json'}),title()+'.json');toast('已生成可继续编辑的 JSON 方案')}
@@ -6686,10 +6784,10 @@ function favorite(){
 }
 function goFavorite(i){
  const c=state.cameras?.[i];if(!renderer||!c)return;
- spots[13]=[c.name+' · 机位 '+(i+1),c.x,c.z,c.y,c.x+Math.sin(c.yaw)*2000,c.z-Math.cos(c.yaw)*2000,2];
+ spots[14]=[c.name+' · 机位 '+(i+1),c.x,c.z,c.y,c.x+Math.sin(c.yaw)*2000,c.z-Math.cos(c.yaw)*2000,2];
  $('spots').innerHTML=spots.map(([s],i)=>'<option value="'+i+'">'+esc(s)+'</option>').join('');
  $('spots').lastElementChild.disabled=true;
- enter(13,false);tilt=c.tilt;yaw=c.yaw;fov=c.fov;view()
+ enter(14,false);tilt=c.tilt;yaw=c.yaw;fov=c.fov;view()
 }
 function favoriteList(){
  if(!state.cameras?.length)return '';
@@ -6708,11 +6806,12 @@ const icon=p=>'<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentCo
 function designPane(){
  const now=currentSun();
  return '<div class="pre">FLYING HOME &nbsp; / &nbsp; INTERIORS</div><div class="titleline"><h2>空间预览</h2><span>'+(state.progress?'现场进度':'完工方案')+'</span></div>'+
+ '<div class="dsection"><div class="heading">飞屋与衣帽间<span>室内环看</span></div><div class="views" style="grid-template-columns:repeat(2,1fr)">'+[[1,'飞屋内侧'],[13,'窗外侧'],[8,'楼梯入口'],[2,'悬浮衣柜']].map(([k,n])=>button('angle:'+k,n,inside&&spot===k?'active':'')).join('')+'</div><div class="row">'+button('sashes',state.flyClosed||state.progress||state.bare?'向外翻开双窗':'合上双窗')+button('bedding',state.flyBed&&state.decor&&!state.progress?'收起床品':'铺上床品')+'</div></div>'+
  '<div class="dsection"><div class="heading">环境光线<button data-act="high" class="flat">'+(state.hq===false?'流畅':'精细')+' ⇄</button></div><div class="dlight">'+lighting.map(([id,n,p])=>'<button class="'+(now===id?'on':'')+'" data-act="sun:'+id+'">'+icon(p)+n+'</button>').join('')+'</div>'+
  '<label class="measure">曝光<input type="range" id="levelSlide" min="0.5" max="1.6" step=".05" value="'+(state.exposure||1)+'"><span id="levelNum">'+(state.exposure||1).toFixed(2)+'</span></label></div>'+
  '<div class="dsection"><div class="heading">软装配色<span>保留硬装</span></div><div class="moods">'+looks.map(([id,n,...colors])=>'<button class="'+(id===state.sky&&!state.progress?'active':'')+'" data-act="mood:'+id+'"><div>'+colors.map(cl=>'<i style="background:'+cl+'"></i>').join('')+'</div>'+n+'</button>').join('')+'</div></div>'+
  '<div class="dsection"><div class="heading">常用材质<button data-act="materials" class="flat">全部材质 ↗</button></div><div class="sampleSet">'+[['wood','地板','Wood049'],['tile','地砖','Marble021'],['paper','墙面','Plaster004'],['fabric','布艺','Fabric019'],['flyBase','飞屋','Wood077']].map(([k,n,t])=>'<button data-act="material:'+k+'"><i style="background-image:url('+swatchPic(t)+')"></i>'+n+'</button>').join('')+'</div></div>'+
- '<div class="dsection"><div class="heading">常用视角<span>室内环看</span></div><div class="views">'+[[6,'客厅'],[10,'餐厅'],[11,'主卧'],[2,'衣帽间'],[8,'飞屋'],[12,'次卧']].map(([i,n])=>'<button class="'+(inside&&spot===i?'active':'')+'" data-act="angle:'+i+'">'+n+'</button>').join('')+'</div></div>'+
+ '<div class="dsection"><div class="heading">常用视角<span>室内环看</span></div><div class="views">'+[[6,'客厅'],[10,'餐厅'],[11,'主卧'],[5,'阳台'],[3,'次卫'],[12,'次卧']].map(([i,n])=>'<button class="'+(inside&&spot===i?'active':'')+'" data-act="angle:'+i+'">'+n+'</button>').join('')+'</div></div>'+
  favoriteList()+'<div class="compare row"><button data-act="storeA">'+(compareA?'更新 A':'留存方案 A')+'</button><button data-act="swapA" '+(compareA?'':'disabled')+'>交换 A / B</button></div><p>留存点仅在本次打开期间有效。点「保存版本」即可长期保留并共享。</p>'
 }
 function propertyTop(o){
@@ -6736,7 +6835,31 @@ function replaceItem(id){
  change(()=>{const n=create(id,o.x,o.z,o.rot,{y:o.y,id:o.id});state.items.splice(state.items.indexOf(o),1,n);selected=n.id;state.decor=true;state.progress=false;tab='prop';swapTarget='';state.sky='';if(n.y>810)cut=false});
  toast('已原位替换，可在属性中微调尺寸')
 }
+
+function toggleOutward(){
+ const previous=house.children.find(g=>g.poseFly);
+ const show=state.progress||state.bare||!state.site;
+ const from=previous?.flyFraction??(show||state.flyClosed?0:1);
+ change(()=>{state.site=true;state.progress=false;state.bare=false;cut=false;state.flyClosed=show?false:!state.flyClosed});
+ if(!walkMode.active&&renderer&&(!inside||![1,8,13].includes(spot)))enter(13);
+ const frame=house.children.find(g=>g.poseFly);
+ if(!frame||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const target=state.flyClosed?0:1,started=performance.now();
+ function step(t){
+  if(frame.parent!==house||plan)return;
+  const f=clip((t-started)/620,0,1);
+  frame.poseFly(from+(target-from)*f*f*(3-2*f));
+  renderer.shadowMap.needsUpdate=true;draw();
+  if(f<1)requestAnimationFrame(step)
+ }
+ step(started)
+}
 function studioAction(k,id,act){
+ if(k==='sashes'){toggleOutward();return true}
+ if(k==='bedding'){
+  change(()=>{state.flyBed=!(state.flyBed&&state.decor&&!state.progress&&!state.bare);state.site=true;state.progress=false;state.bare=false;cut=false;state.decor=true});
+  if(!walkMode.active&&renderer&&(!inside||![1,8].includes(spot)))enter(1);return true
+ }
  switch(k){
  case 'sun':if(!inside&&renderer)enter(spot);change(()=>setSun(id));break;
  case 'mood':matMood(id);break;
@@ -6778,7 +6901,9 @@ async function startStudio(){
  try{
    if(!renderer){refresh();return}
    priming=true;stage.classList.add('loading');
-   enter(6);
+   const linked={'#fly':1,'#windows':13,'#closet':2,'#stairs':8};
+   enter(linked[location.hash]??6);
+   window.addEventListener('hashchange',()=>{const n=linked[location.hash];if(n!=null&&renderer&&!walkMode.active)enter(n)});
    await Promise.race([Promise.all(ready),new Promise(r=>setTimeout(r,3800))]);
    priming=false;
    if(!plan&&renderer)draw()
@@ -6839,6 +6964,7 @@ const family=(()=>{
   if(prev.decor!==next.decor)add(next.decor?'显示软装':'隐藏软装');
   if(!same(prev.cameras,next.cameras))add('调整收藏机位');
   if(prev.flyClosed!==next.flyClosed)add(next.flyClosed?'合上飞屋上翻窗':'打开飞屋上翻窗');
+  if(prev.flyBed!==next.flyBed)add(next.flyBed?'铺上飞屋床品':'收起飞屋床品');
   for(const [id,n] of b){
    const o=a.get(id);
    if(!o){add('新增'+n.name);continue}
